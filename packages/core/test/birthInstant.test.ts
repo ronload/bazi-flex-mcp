@@ -1,13 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { SolarTerm, type SolarTime } from "tyme4ts";
 import { type GetBaziChartInput, getBaziChart } from "../src/getBaziChart.js";
+import { birthAt, JIE_NAMES, onClock, termOnUtc8 } from "./jie.js";
 
 const MINUTE = 60;
-const HOUR = 60 * MINUTE;
 
-const TERM_CLOCK_UTC_OFFSET = 8;
-
-/** One city per clock, spread from the far side of the date line to east of China. */
+/** 乌鲁木齐 shares the clock of 北京, which runs two hours ahead of its own sun. */
 const UTC_OFFSET_BY_CITY = {
 	洛杉矶: -8,
 	纽约: -5,
@@ -20,38 +17,7 @@ const UTC_OFFSET_BY_CITY = {
 	悉尼: 10,
 } as const;
 
-const JIE_NAMES = [
-	"小寒",
-	"立春",
-	"惊蛰",
-	"清明",
-	"立夏",
-	"芒种",
-	"小暑",
-	"立秋",
-	"白露",
-	"寒露",
-	"立冬",
-	"大雪",
-] as const;
-
 const SAMPLE_YEARS = [1912, 1950, 1988, 2000, 2024, 2060] as const;
-
-function termOnUtc8(year: number, name: string): SolarTime {
-	return SolarTerm.fromName(year, name).getJulianDay().getSolarTime();
-}
-
-function localInput(onUtc8: SolarTime, utcOffset: number): GetBaziChartInput {
-	const local = onUtc8.next((utcOffset - TERM_CLOCK_UTC_OFFSET) * HOUR);
-	return {
-		year: local.getYear(),
-		month: local.getMonth(),
-		day: local.getDay(),
-		hour: local.getHour(),
-		minute: local.getMinute(),
-		gender: 1,
-	};
-}
 
 function termSideOf(input: GetBaziChartInput) {
 	const { 柱位详细, 起运 } = getBaziChart(input).八字;
@@ -86,17 +52,17 @@ describe("solar terms are compared as instants", () => {
 				const at = termOnUtc8(year, name);
 				const before = at.next(-MINUTE);
 				const after = at.next(MINUTE);
-				const expectedBefore = termSideOf(localInput(before, TERM_CLOCK_UTC_OFFSET));
-				const expectedAfter = termSideOf(localInput(after, TERM_CLOCK_UTC_OFFSET));
+				const expectedBefore = termSideOf(birthAt(before));
+				const expectedAfter = termSideOf(birthAt(after));
 				expect(expectedBefore.月柱).not.toBe(expectedAfter.月柱);
 
 				for (const [city, utcOffset] of Object.entries(UTC_OFFSET_BY_CITY)) {
 					const label = `${year} ${name} ${city}`;
-					expect([label, termSideOf({ ...localInput(before, utcOffset), city })]).toEqual([
+					expect([label, termSideOf({ ...birthAt(onClock(before, utcOffset)), city })]).toEqual([
 						label,
 						expectedBefore,
 					]);
-					expect([label, termSideOf({ ...localInput(after, utcOffset), city })]).toEqual([
+					expect([label, termSideOf({ ...birthAt(onClock(after, utcOffset)), city })]).toEqual([
 						label,
 						expectedAfter,
 					]);

@@ -74,14 +74,25 @@ describe("standard meridian", () => {
 		expect(chart.八字.四柱).toBe("乙亥 壬午 丁丑 丙午");
 	});
 
-	test("naming the city keeps its clock when coordinates are passed as well", () => {
-		for (const city of ["成都", "成都市郊", "首爾"] as const) {
-			const known = city !== "成都市郊";
-			const { lat, lon } = coordinatesOf(city === "首爾" ? "首尔" : "成都");
-			const both = calcSolarTimeInfo(NOON, { city, lat, lon });
-			const coordinatesOnly = calcSolarTimeInfo(NOON, { lat, lon });
-			expect(both.correctionMinutes !== coordinatesOnly.correctionMinutes).toBe(known);
+	test("naming a known city keeps its clock when coordinates are passed as well", () => {
+		for (const [city, listedAs] of [
+			["成都", "成都"],
+			["首爾", "首尔"],
+		] as const) {
+			const coordinates = coordinatesOf(listedAs);
+			const both = calcSolarTimeInfo(NOON, { city, ...coordinates });
+			const cityOnly = calcSolarTimeInfo(NOON, { city });
+			const coordinatesOnly = calcSolarTimeInfo(NOON, coordinates);
+			expect([city, both.correctionMinutes]).toEqual([city, cityOnly.correctionMinutes]);
+			expect([city, both.correctionMinutes]).not.toEqual([city, coordinatesOnly.correctionMinutes]);
 		}
+	});
+
+	test("an unknown city leaves the clock to be guessed from the coordinates", () => {
+		const coordinates = coordinatesOf("成都");
+		expect(calcSolarTimeInfo(NOON, { city: "成都市郊", ...coordinates })).toEqual(
+			calcSolarTimeInfo(NOON, coordinates),
+		);
 	});
 
 	test("an explicit meridian wins over the city's present-day one", () => {

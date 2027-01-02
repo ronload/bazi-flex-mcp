@@ -24,5 +24,7 @@ export async function callTool(name: ToolName, args: Record<string, unknown>) {
 
 export async function payloadOf(name: ToolName, args: Record<string, unknown>): Promise<unknown> {
 	const result = await callTool(name, args);
-	return JSON.parse(result.content[0]?.text ?? "");
+	const text = result.content[0]?.text ?? "";
+	if (result.isError) throw new Error(`${name} failed: ${text}`);
+	return JSON.parse(text);
 }

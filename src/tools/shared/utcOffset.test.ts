@@ -52,7 +52,7 @@ describe("getBaziChart utcOffset", () => {
 });
 
 describe("getBaziChartPartial utcOffset", () => {
-	const NEW_YORK_1952 = { year: 1952, month: 2, day: 4, gender: 1 };
+	const FEB_4_1952 = { year: 1952, month: 2, day: 4, gender: 1 };
 
 	const partialPayload = z.object({
 		八字: z.object({ 三柱: z.string(), 节气歧义: z.object({ 时刻: z.string() }).nullable() }),
@@ -63,19 +63,19 @@ describe("getBaziChartPartial utcOffset", () => {
 	}
 
 	test("reports 立春 on the date it fell on at the birthplace", async () => {
-		const chart = await partialChartOf({ ...NEW_YORK_1952, utcOffset: -5 });
+		const chart = await partialChartOf({ ...FEB_4_1952, utcOffset: -5 });
 		expect(chart.节气歧义?.时刻).toStartWith("1952-02-04T15:5");
 		expect(chart.三柱).toBe("壬辰 壬寅 庚辰");
 	});
 
 	test("defaults to UTC+8", async () => {
-		const chart = await partialChartOf(NEW_YORK_1952);
+		const chart = await partialChartOf(FEB_4_1952);
 		expect(chart.节气歧义).toBeNull();
-		expect(chart).toEqual(await partialChartOf({ ...NEW_YORK_1952, utcOffset: 8 }));
+		expect(chart).toEqual(await partialChartOf({ ...FEB_4_1952, utcOffset: 8 }));
 	});
 
 	test("rejects an offset no clock has ever used", async () => {
-		const result = await callTool("getBaziChartPartial", { ...NEW_YORK_1952, utcOffset: 120 });
+		const result = await callTool("getBaziChartPartial", { ...FEB_4_1952, utcOffset: 120 });
 		expect(result.isError).toBe(true);
 	});
 });

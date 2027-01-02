@@ -10,11 +10,12 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { SolarDay, SolarTerm, type SolarTime } from "tyme4ts";
+import { SolarDay, type SolarTime } from "tyme4ts";
 import { buildBaziChart, type ThreePillarChart } from "../src/calendar/chart.js";
 import { termAmbiguityOf } from "../src/calendar/term.js";
 import { getBaziChart } from "../src/getBaziChart.js";
 import { getThreePillarChart } from "../src/getThreePillarChart.js";
+import { birthAt, dateOf, JIE_NAMES, onClock, termOnUtc8 } from "./jie.js";
 
 const SWEEP_TIMEOUT_MS = 60_000;
 
@@ -237,10 +238,7 @@ describe("on the birthplace clock", () => {
 				const standardMeridian = utcOffset * 15;
 				for (const year of [1912, 1952, 1988, 2000, 2024, 2060]) {
 					for (const name of JIE_NAMES) {
-						const local = SolarTerm.fromName(year, name)
-							.getJulianDay()
-							.getSolarTime()
-							.next((utcOffset - 8) * 3600);
+						const local = onClock(termOnUtc8(year, name), utcOffset);
 						const label = `${name} ${year} UTC${utcOffset}`;
 
 						for (const offsetDays of [-1, 1]) {
@@ -284,20 +282,8 @@ describe("on the birthplace clock", () => {
 	);
 });
 
-const JIE_NAMES = "小寒 立春 惊蛰 清明 立夏 芒种 小暑 立秋 白露 寒露 立冬 大雪".split(" ");
-
-function dateOf(day: SolarDay) {
-	return { year: day.getYear(), month: day.getMonth(), day: day.getDay() };
-}
-
 function fullPillarsAt(local: SolarTime, standardMeridian: number) {
-	const { 柱位详细 } = getBaziChart({
-		...dateOf(local.getSolarDay()),
-		hour: local.getHour(),
-		minute: local.getMinute(),
-		gender: 1,
-		standardMeridian,
-	}).八字;
+	const { 柱位详细 } = getBaziChart({ ...birthAt(local), standardMeridian }).八字;
 	return { 年柱: 柱位详细.年柱.干支, 月柱: 柱位详细.月柱.干支 };
 }
 
