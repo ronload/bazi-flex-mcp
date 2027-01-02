@@ -1,21 +1,23 @@
-# bazi-flex-mcp
+# Hap
 
-[![CI](https://github.com/ronload/bazi-flex-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ronload/bazi-flex-mcp/actions/workflows/ci.yml)
+[![CI](https://github.com/ronload/hap/actions/workflows/ci.yml/badge.svg)](https://github.com/ronload/hap/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.1.0-000?logo=bun&logoColor=white)](https://bun.sh)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Biome](https://img.shields.io/badge/Biome-60a5fa?logo=biome&logoColor=white)](https://biomejs.dev)
 [![MCP](https://img.shields.io/badge/MCP-1.0-5b5bd6)](https://modelcontextprotocol.io)
 
-A Bazi (八字 / Four Pillars) MCP server that works even when the birth hour is unknown.
+A free, open-source MCP server for Chinese astrology. It computes Bazi (八字 / Four Pillars) charts today, even when the birth hour is unknown, and Zi Wei Dou Shu (紫微斗數) is next.
 
-Most real-world users don't know the exact hour they were born. Existing Bazi MCP servers require a complete birth timestamp (year / month / day / hour) and refuse to produce anything useful otherwise. `bazi-flex-mcp` is aiming to be the first open-source Bazi MCP server that handles the partial-time case directly, so an AI assistant can still reason about the chart when the user only knows the date.
+The hosted server is at `https://hap.sh/mcp`. It needs no account and stores no birth data.
+
+Most real-world users don't know the exact hour they were born. Existing Bazi MCP servers require a complete birth timestamp (year / month / day / hour) and refuse to produce anything useful otherwise. Hap handles that case directly, so an AI assistant can still reason about the chart when the user only knows the date.
 
 The calculation lives in this repository (`packages/core`, on top of [`tyme4ts`](https://www.npmjs.com/package/tyme4ts)), with true-solar-time correction.
 
 ## Status
 
-Early WIP. Not published to npm yet. Both the full-time and partial-time tools are now available; auth on the HTTP transport is the next milestone.
+Early WIP. Both the full-time and partial-time Bazi tools are available. The project was called `bazi-flex-mcp` until January 2027, and its old address, `https://bazi-flex.ronaldluo.com/mcp`, still works.
 
 ## Features
 
@@ -23,9 +25,18 @@ Early WIP. Not published to npm yet. Both the full-time and partial-time tools a
 - [x] Partial-time mode — `getBaziChartPartial`, chart computation when the birth hour is unknown
 - [x] stdio transport — for Claude Desktop and other local MCP clients
 - [x] Streamable HTTP transport — for remote hosts (Cloudflare Workers, mobile Claude)
-- [ ] OAuth / auth on HTTP transport
 
 ## Quick start
+
+### Hosted server
+
+Add `https://hap.sh/mcp` as a custom connector in Claude, or as a remote server in any client that speaks Streamable HTTP. In Claude Code:
+
+```bash
+claude mcp add --transport http hap https://hap.sh/mcp
+```
+
+Limits: a request body may be up to 16 KB, and one call returns at most 120 years of 流年.
 
 ### Claude Desktop (stdio, local)
 
@@ -34,9 +45,9 @@ Clone the repo and point Claude Desktop's MCP config at it:
 ```json
 {
   "mcpServers": {
-    "bazi-flex": {
+    "hap": {
       "command": "bun",
-      "args": ["run", "/absolute/path/to/bazi-flex-mcp/src/transports/stdio.ts"]
+      "args": ["run", "/absolute/path/to/hap/src/transports/stdio.ts"]
     }
   }
 }
@@ -264,7 +275,7 @@ bunx wrangler login   # first time only
 bun run deploy
 ```
 
-Your worker will be served from `https://bazi-flex-mcp.<your-subdomain>.workers.dev`, with MCP at `/mcp`.
+Your worker will be served from `https://hap.<your-subdomain>.workers.dev`, with MCP at `/mcp`.
 
 ### Custom domain
 

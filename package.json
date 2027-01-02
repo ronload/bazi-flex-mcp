@@ -1,7 +1,8 @@
 {
-  "name": "bazi-flex-mcp",
+  "name": "hap",
   "version": "0.0.1",
-  "description": "Flexible Bazi (八字) MCP server — computes charts with or without birth hour.",
+  "private": true,
+  "description": "A free MCP server for Chinese astrology. Computes Bazi (八字) charts with or without the birth hour.",
   "type": "module",
   "license": "MIT",
   "workspaces": [
@@ -10,11 +11,11 @@
   "author": "ronload <ronald@ronaldluo.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ronload/bazi-flex-mcp.git"
+    "url": "git+https://github.com/ronload/hap.git"
   },
-  "homepage": "https://github.com/ronload/bazi-flex-mcp#readme",
+  "homepage": "https://github.com/ronload/hap#readme",
   "bugs": {
-    "url": "https://github.com/ronload/bazi-flex-mcp/issues"
+    "url": "https://github.com/ronload/hap/issues"
   },
   "keywords": [
     "mcp",
@@ -28,13 +29,8 @@
     "saju"
   ],
   "bin": {
-    "bazi-flex-mcp": "./dist/stdio.js"
+    "hap": "./dist/stdio.js"
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "scripts": {
     "dev": "bun run src/transports/http.ts",
     "dev:stdio": "bun run src/transports/stdio.ts",
@@ -73,8 +69,5 @@
   },
   "engines": {
     "bun": ">=1.1.0"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }
