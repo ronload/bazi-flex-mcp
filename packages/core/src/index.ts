@@ -1,4 +1,10 @@
 export {
+	type BirthClock,
+	type BirthClockOptions,
+	type BirthClockReport,
+	resolveBirthClock,
+} from "./birthClock.js";
+export {
 	type BaziChart,
 	type BaziChartInput,
 	buildBaziChart,
@@ -45,8 +51,8 @@ export {
 	calcSolarTimeInfo,
 	equationOfTime,
 	hourToShichenIndex,
-	resolveStandardMeridian,
 	SHICHEN_NAMES,
 	type SolarTimeInfo,
 	trueSolarTime,
 } from "./lib/solarTime.js";
+export { type ClockAnomaly, isTimeZone } from "./timeZone.js";

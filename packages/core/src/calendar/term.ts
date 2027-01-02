@@ -1,6 +1,5 @@
-import type { SixtyCycle, SolarDay, SolarTime } from "tyme4ts";
-import { formatDate, pad2 } from "../lib/datetime.js";
-import { secondsAfter, type TwoClockInstant, twoClockInstantOf } from "./twoClockInstant.js";
+import type { SixtyCycle, SolarDay } from "tyme4ts";
+import { secondsAfter, type TwoClockInstant, toIso, twoClockInstantOf } from "./twoClockInstant.js";
 
 export interface TermSplitPillars {
 	年柱: string;
@@ -32,12 +31,6 @@ interface JieOnDate {
 	name: string;
 	at: TwoClockInstant;
 	secondsIntoDay: number;
-}
-
-function toIso(time: SolarTime): string {
-	const day = time.getSolarDay();
-	const date = formatDate(day.getYear(), day.getMonth(), day.getDay());
-	return `${date}T${pad2(time.getHour())}:${pad2(time.getMinute())}:${pad2(time.getSecond())}`;
 }
 
 function startOfDay(day: SolarDay, standardMeridian: number | undefined): TwoClockInstant {

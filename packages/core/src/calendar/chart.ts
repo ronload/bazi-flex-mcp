@@ -21,7 +21,7 @@ export interface BaziChartInput {
 	clockDt: ClockDateTime;
 	/** The meridian (°E) that clock runs on. Left out, the clock is taken to be UTC+8. */
 	standardMeridian?: number;
-	/** `clockDt` corrected to true solar time, or unchanged. Decides 日柱 and 时柱. */
+	/** `clockDt` in true solar time, or else less daylight saving. Decides 日柱 and 时柱. */
 	solarDt: ClockDateTime;
 	/** 0 = 女, 1 = 男 */
 	gender: 0 | 1;
@@ -37,6 +37,8 @@ export interface ThreePillarChartInput {
 	gender: 0 | 1;
 	/** The meridian (°E) the birthplace clock runs on. Left out, it is taken to be UTC+8. */
 	standardMeridian?: number;
+	/** How far daylight saving has that clock ahead. The day pillar does not follow it. */
+	daylightSavingSeconds?: number;
 }
 
 export interface BaziChart {
@@ -205,7 +207,7 @@ const THREE_PILLAR_KEYS = ["年柱", "月柱", "日柱"] as const;
  * silently picking a side.
  */
 export function buildThreePillarChart(input: ThreePillarChartInput): ThreePillarChart {
-	const { year, month, day, gender, standardMeridian } = input;
+	const { year, month, day, gender, standardMeridian, daylightSavingSeconds } = input;
 
 	applySect(DEFAULT_SECT);
 
@@ -239,7 +241,7 @@ export function buildThreePillarChart(input: ThreePillarChartInput): ThreePillar
 		五行分值: calcWuxingScore(ordered, dayMaster),
 		刑冲合会: ganZhiRelations(ordered),
 		节气歧义: termAmbiguityOf(solarDay, standardMeridian),
-		日柱歧义: dayPillarAmbiguityOf(solarDay),
+		日柱歧义: dayPillarAmbiguityOf(solarDay, daylightSavingSeconds),
 		起运: dayun.起运,
 		起运日期: dayun.起运日期,
 		大运: dayun.大运,

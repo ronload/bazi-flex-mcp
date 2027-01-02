@@ -58,7 +58,7 @@ reviewed baseline change, not a surprise.
 
 | Layer       | Cases | Guards                                                                                                                        |
 | ----------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `random`    | 2000  | Broad regression across the full 1900-2100 span                                                                               |
+| `random`    | 2000  | Broad regression across 1900-2100, and 1900-2025 with a city, whose future clock changes nobody knows yet                     |
 | `daypillar` | 60    | 60 consecutive days is one full 甲子, covering all 10 sparse 神煞 day-pillar sets and the whole 旬空 rotation                 |
 | `midnight`  | 296   | 早晚子 (`sect` 1/2), 时辰 rolling over 子时, 真太阳时 correction crossing midnight                                            |
 | `lichun`    | 1407  | 立春 plus/minus 48h every year, including the plus/minus 1 minute pair, the only place a one-minute change must flip the 年柱 |

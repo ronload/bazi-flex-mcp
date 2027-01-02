@@ -3,7 +3,8 @@
  * Ported from shunshi/solar_time.py — identical formulas to guarantee parity.
  */
 
-import { findLocation, getLocation } from './cityCache.js';
+import { nearestHourMeridian, resolveBirthClock } from '../birthClock.js';
+import { getLocation } from './cityCache.js';
 
 export const SHICHEN_NAMES = [
   '子时', '丑时', '寅时', '卯时', '辰时', '巳时',
@@ -44,10 +45,6 @@ export interface ClockDateTime {
   second?: number;
 }
 
-function nearestHourMeridian(longitude: number): number {
-  return Math.round(longitude / 15) * 15;
-}
-
 /**
  * Measured the short way round. Tonga is at 175.2°W but keeps UTC+13, the clock
  * of 195°E: that is 9.8° apart, not 370.2° and a whole day.
@@ -55,28 +52,6 @@ function nearestHourMeridian(longitude: number): number {
 function degreesEastOf(meridian: number, longitude: number): number {
   const degrees = longitude - meridian;
   return degrees - 360 * Math.round(degrees / 360);
-}
-
-function meridianOfLocation(location: ReturnType<typeof getLocation>): number {
-  return location[2] ?? nearestHourMeridian(location[1]);
-}
-
-/**
- * The meridian of the clock a birth time was read from: the caller's, else the
- * named city's, else a guess from the longitude. Undefined when no location is
- * given at all. A city nothing is known about throws, because treating it as no
- * location would put the birth on the UTC+8 clock without a word.
- */
-export function resolveStandardMeridian(opts: {
-  city?: string;
-  lon?: number;
-  standardMeridian?: number;
-}): number | undefined {
-  if (opts.standardMeridian !== undefined) return opts.standardMeridian;
-  const known = opts.city ? findLocation(opts.city) : undefined;
-  if (known !== undefined) return meridianOfLocation(known);
-  if (opts.lon !== undefined) return nearestHourMeridian(opts.lon);
-  return opts.city ? meridianOfLocation(getLocation(opts.city)) : undefined;
 }
 
 /**
@@ -125,11 +100,8 @@ export interface SolarTimeInfo {
  * 一次性计算真太阳时 + 时辰。等价于 shunshi/solar_time.py::calc_solar_time_info。
  * 至少提供 city 或 {lat, lon} 其一。
  *
- * `standardMeridian` (°E) — explicit override for the clock-time reference
- * meridian. Precedence: opts.standardMeridian > the named city's own meridian >
- * Math.round(longitude/15)*15. The last one is a guess that only coordinates
- * without a known city fall through to, and it is wrong wherever a country's
- * clock does not follow its longitude (western China, Singapore, Korea).
+ * `standardMeridian` (°E) is the meridian the birth clock ran on. Left out, it
+ * is resolved by `resolveBirthClock` from the city or the coordinates.
  */
 export function calcSolarTimeInfo(
   dt: ClockDateTime,
@@ -150,7 +122,7 @@ export function calcSolarTimeInfo(
     lat = loc[0];
     lon = loc[1];
   }
-  const sm = resolveStandardMeridian({ ...opts, lon });
+  const sm = resolveBirthClock(dt, opts)?.standardMeridian;
   const clockDt: ClockDateTime = { ...dt, second: dt.second ?? 0 };
   const solarDt = trueSolarTime(clockDt, lon, sm);
 

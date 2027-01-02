@@ -9,7 +9,8 @@ a package whose exports map closes off the internals it needs.
 Biome config, so it can stay diffable against its origin. Everything else is
 written here: `src/calendar/` replaces upstream `lib/bazi.ts`, which was only a
 carrier for `tyme4ts` calls, and `src/getBaziChart.ts` replaces the upstream
-entry point minus its 黄历 half.
+entry point minus its 黄历 half, and `src/birthClock.ts` with `src/timeZone.ts`
+works out which clock a birth time was read from.
 
 ## Provenance
 
@@ -45,12 +46,19 @@ below.
 
 ## Deliberate divergences from upstream
 
-- **Standard meridians.** Upstream assumed every Chinese city rounds to 120°E.
-  18 cities in the table did not resolve to the clock they run on (western
-  China, 鸡西, Singapore, Malaysia, Yangon), which put 真太阳时 off by 30 to 120
-  minutes. They now carry an explicit meridian, and naming a city keeps that
-  meridian even when coordinates are passed too, where upstream ignored it.
-  `test/standardMeridian.test.ts` checks every city against its IANA offset.
+- **Birth clocks.** Upstream derived a city's clock from its longitude, which is
+  wrong for 18 cities in the table (western China, 鸡西, Singapore, Malaysia,
+  Yangon), and knew nothing of daylight saving or offsets that have since
+  changed. Every city now carries its IANA time zone, and `src/birthClock.ts`
+  looks up the offset in force at the birth. Naming a city keeps its clock even
+  when coordinates are passed too, where upstream ignored it.
+  `test/standardMeridian.test.ts` checks the zone of every city and
+  `test/birthClock.test.ts` the history.
+- **Daylight saving.** It comes off 日柱 and 时柱 even when no true solar time is
+  applied. `Intl` does not say whether an offset is daylight saving, so it is
+  inferred from the clock moving ahead and back within a year. That misses the
+  war years some countries spent on it without a break, which only matters for a
+  birth given with a time zone but no location.
 - **The date line.** Upstream subtracted the meridian from the longitude as is,
   so a place whose clock belongs to the other side of the date line (Tonga,
   Samoa, Kiribati) came out a whole day off. The difference is now taken the
@@ -76,8 +84,9 @@ stripped off afterwards.
 Without an hour, 年柱 and 月柱 have to pick a convention, because a 節 splits its
 own day. This package attributes the whole calendar day to the 節 that starts on
 it, and reports the other candidate in `节气歧义` rather than hiding it. The day
-is the birthplace's own when `standardMeridian` is given, and UTC+8's otherwise.
-日柱 has the same problem on every date, because it moves on at 23:00. The chart
+is the birthplace's own when `timeZone` or `standardMeridian` is given, and
+UTC+8's otherwise. 日柱 has the same problem on every date, because it moves on at
+23:00, or at midnight by a clock on daylight saving. The chart
 takes the pillar before that, and `日柱歧义` gives the one after.
 `test/threePillars.test.ts` pins both halves: on days with no 節 the native chart
 must still match the noon full chart field for field, down to 神煞 and 起运日期.

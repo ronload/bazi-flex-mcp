@@ -1,7 +1,7 @@
 import type { SixtyCycle, SolarDay } from "tyme4ts";
-import { formatDate } from "../lib/datetime.js";
+import { toIso, toTymeTime } from "./twoClockInstant.js";
 
-const ROLLOVER_TIME = "23:00:00";
+const ROLLOVER = { hour: 23, minute: 0 };
 
 export interface DaySplitPillar {
 	日柱: string;
@@ -11,7 +11,8 @@ export interface DaySplitPillar {
 /**
  * The day pillar moves on at 23:00, so a date alone never settles it. Unlike
  * `TermAmbiguity` this applies to every date, and the chart takes the side
- * before the moment, which covers 23 of the 24 hours.
+ * before the moment, which covers at least 23 of the 24 hours. Under an hour of
+ * daylight saving the moment is midnight by the clock, and the whole date is before it.
  */
 export interface DayPillarAmbiguity {
 	/** Read from the birth clock. */
@@ -24,11 +25,16 @@ function splitPillarOf(cycle: SixtyCycle): DaySplitPillar {
 	return { 日柱: cycle.toString(), 日主: cycle.getHeavenStem().toString() };
 }
 
-export function dayPillarAmbiguityOf(day: SolarDay): DayPillarAmbiguity {
+export function dayPillarAmbiguityOf(day: SolarDay, daylightSavingSeconds = 0): DayPillarAmbiguity {
 	const cycle = day.getSixtyCycleDay().getSixtyCycle();
-	const date = formatDate(day.getYear(), day.getMonth(), day.getDay());
+	const rollover = toTymeTime({
+		year: day.getYear(),
+		month: day.getMonth(),
+		day: day.getDay(),
+		...ROLLOVER,
+	}).next(daylightSavingSeconds);
 	return {
-		时刻: `${date}T${ROLLOVER_TIME}`,
+		时刻: toIso(rollover),
 		此刻之前: splitPillarOf(cycle),
 		此刻之后: splitPillarOf(cycle.next(1)),
 	};

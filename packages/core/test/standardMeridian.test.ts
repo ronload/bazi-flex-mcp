@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { resolveBirthClock } from "../src/birthClock.js";
 import { getBaziChart } from "../src/getBaziChart.js";
 import { CITY_CACHE } from "../src/lib/cityCache.js";
 import { calcSolarTimeInfo } from "../src/lib/solarTime.js";
@@ -8,6 +9,7 @@ const DEGREES_PER_HOUR = 15;
 const FALLBACK_KEY = "默认";
 
 const NOON = { year: 1995, month: 6, day: 15, hour: 12, minute: 0 };
+const JANUARY_NOON = { ...NOON, month: 1 };
 
 /**
  * Present-day standard UTC offsets, taken from the IANA time zone database rather
@@ -56,14 +58,12 @@ describe("standard meridian", () => {
 	});
 
 	for (const [utcOffset, cities] of CITIES_BY_UTC_OFFSET) {
-		test(`UTC${utcOffset >= 0 ? "+" : ""}${utcOffset} cities are corrected from their own clock`, () => {
+		test(`UTC${utcOffset >= 0 ? "+" : ""}${utcOffset} cities are on that clock outside daylight saving`, () => {
 			for (const city of cities) {
-				const expected = calcSolarTimeInfo(NOON, {
-					...coordinatesOf(city),
-					standardMeridian: utcOffset * DEGREES_PER_HOUR,
-				});
-				const actual = calcSolarTimeInfo(NOON, { city });
-				expect([city, actual.correctionMinutes]).toEqual([city, expected.correctionMinutes]);
+				const meridians = [JANUARY_NOON, NOON].map(
+					(dt) => resolveBirthClock(dt, { city })?.standardMeridian ?? Number.NaN,
+				);
+				expect([city, Math.min(...meridians)]).toEqual([city, utcOffset * DEGREES_PER_HOUR]);
 			}
 		});
 	}
@@ -114,7 +114,12 @@ describe("standard meridian", () => {
 	});
 
 	test("an unknown city is fine once something else says which clock it runs on", () => {
-		const unknown = { ...NOON, gender: 1, city: "New York", useTrueSolarTime: false } as const;
+		const unknown = {
+			...JANUARY_NOON,
+			gender: 1,
+			city: "New York",
+			useTrueSolarTime: false,
+		} as const;
 		const onNewYorkClock = getBaziChart({ ...unknown, city: "纽约" }).八字;
 		expect(getBaziChart({ ...unknown, standardMeridian: -75 }).八字).toEqual(onNewYorkClock);
 		expect(getBaziChart({ ...unknown, longitude: -74, latitude: 40.7 }).八字).toEqual(

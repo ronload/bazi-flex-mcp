@@ -1,5 +1,5 @@
 /**
- * 城市 → (纬度, 经度, 时区标准经线?) 静态缓存。
+ * 城市 → (纬度, 经度, IANA 时区) 静态缓存。
  * Originally ported from shunshi/solar_time.py::_CITY_CACHE, then extended
  * with 🇯🇵 日本 / 🇰🇷 韓國 / 🇨🇦 加拿大 / 🇦🇺 澳洲 / 🇪🇺 欧洲 cities for
  * Shunshi.AI's international markets.
@@ -8,103 +8,92 @@
  * and Japanese kanji / Korean Hangul forms that differ from the canonical key
  * are registered as aliases so users can pass either form.
  *
- * The optional 3rd element is the clock-timezone standard meridian (in °E).
- * It is REQUIRED for every city where `Math.round(longitude/15)*15` gives the
- * wrong answer, because a wrong meridian shifts clock-time → solar-time
- * correction by 30-120 min and therefore the hour pillar:
- *   - China west of 112.5°E rounds to 105° or 90°, and 鸡西 to 135°, but the
- *     whole country runs on CST = 120°
- *   - Singapore and Malaysia round to 105°, but their clocks are on 120°
- *     (since 1982; earlier births need an explicit meridian of 112.5°)
- *   - Myanmar is UTC+6:30 = 97.5°, which rounding can never produce
- *   - most of Korea rounds to 120°, but KST = 135°
- *     (busan 129° and daegu 128.6° happen to round to 135° by luck)
- *   - Paris: longitude 2.35°, rounds to 0°, but CET = 15°
- *     (Frankfurt 8.68° rounds to 15° correctly by luck)
- * `test/standardMeridian.test.ts` lists the official offset of every city here,
- * so adding a city without checking its meridian fails.
+ * The 3rd element is the IANA zone of the clocks there, which also carries
+ * their past offsets and daylight saving. It follows the clock and not the
+ * longitude: 乌鲁木齐 is on Asia/Shanghai, because births there are recorded in
+ * Beijing time. 河内 is on Asia/Bangkok, which the time zone database names for
+ * the north of Vietnam.
+ * `test/standardMeridian.test.ts` lists the official offset of every city here, so
+ * adding a city without checking its zone fails.
  */
 
 const DEFAULT_CITY = '默认';
 
-export const CITY_CACHE: Record<string, [number, number] | [number, number, number]> = {
+export type CityLocation = readonly [latitude: number, longitude: number, timeZone: string];
+
+export const CITY_CACHE: Record<string, CityLocation> = {
   // ───────────────────────────── 🇨🇳 中国大陆 ─────────────────────────────
-  北京: [39.9042, 116.4074], 上海: [31.2304, 121.4737],
-  广州: [23.1291, 113.2644], 深圳: [22.5431, 114.0579],
-  杭州: [30.2741, 120.1551], 南京: [32.0603, 118.7969],
-  成都: [30.5728, 104.0668, 120], 重庆: [29.4316, 106.9123, 120],
-  武汉: [30.5928, 114.3055], 西安: [34.3416, 108.9398, 120],
-  天津: [39.3434, 117.3616], 苏州: [31.2990, 120.5853],
-  长沙: [28.2282, 112.9388], 郑州: [34.7466, 113.6254],
-  青岛: [36.0671, 120.3826], 大连: [38.9140, 121.6147],
-  沈阳: [41.8057, 123.4315], 哈尔滨: [45.8038, 126.5350],
-  长春: [43.8171, 125.3235], 济南: [36.6512, 117.1201],
-  厦门: [24.4798, 118.0894], 福州: [26.0745, 119.2965],
-  昆明: [25.0389, 102.7183, 120], 贵阳: [26.6470, 106.6302, 120],
-  南宁: [22.8170, 108.3665, 120], 海口: [20.0174, 110.3492, 120],
-  合肥: [31.8206, 117.2272], 太原: [37.8706, 112.5489],
-  石家庄: [38.0428, 114.5149], 兰州: [36.0611, 103.8343, 120],
-  银川: [38.4872, 106.2309, 120], 西宁: [36.6171, 101.7782, 120],
-  拉萨: [29.6520, 91.1721, 120], 乌鲁木齐: [43.8256, 87.6168, 120],
-  呼和浩特: [40.8424, 111.7490, 120], 南昌: [28.6820, 115.8579],
-  无锡: [31.4912, 120.3119], 宁波: [29.8683, 121.5440],
-  温州: [28.0006, 120.6722], 鸡西: [45.3000, 130.9696, 120],
+  北京: [39.9042, 116.4074, 'Asia/Shanghai'], 上海: [31.2304, 121.4737, 'Asia/Shanghai'],
+  广州: [23.1291, 113.2644, 'Asia/Shanghai'], 深圳: [22.5431, 114.0579, 'Asia/Shanghai'],
+  杭州: [30.2741, 120.1551, 'Asia/Shanghai'], 南京: [32.0603, 118.7969, 'Asia/Shanghai'],
+  成都: [30.5728, 104.0668, 'Asia/Shanghai'], 重庆: [29.4316, 106.9123, 'Asia/Shanghai'],
+  武汉: [30.5928, 114.3055, 'Asia/Shanghai'], 西安: [34.3416, 108.9398, 'Asia/Shanghai'],
+  天津: [39.3434, 117.3616, 'Asia/Shanghai'], 苏州: [31.2990, 120.5853, 'Asia/Shanghai'],
+  长沙: [28.2282, 112.9388, 'Asia/Shanghai'], 郑州: [34.7466, 113.6254, 'Asia/Shanghai'],
+  青岛: [36.0671, 120.3826, 'Asia/Shanghai'], 大连: [38.9140, 121.6147, 'Asia/Shanghai'],
+  沈阳: [41.8057, 123.4315, 'Asia/Shanghai'], 哈尔滨: [45.8038, 126.5350, 'Asia/Shanghai'],
+  长春: [43.8171, 125.3235, 'Asia/Shanghai'], 济南: [36.6512, 117.1201, 'Asia/Shanghai'],
+  厦门: [24.4798, 118.0894, 'Asia/Shanghai'], 福州: [26.0745, 119.2965, 'Asia/Shanghai'],
+  昆明: [25.0389, 102.7183, 'Asia/Shanghai'], 贵阳: [26.6470, 106.6302, 'Asia/Shanghai'],
+  南宁: [22.8170, 108.3665, 'Asia/Shanghai'], 海口: [20.0174, 110.3492, 'Asia/Shanghai'],
+  合肥: [31.8206, 117.2272, 'Asia/Shanghai'], 太原: [37.8706, 112.5489, 'Asia/Shanghai'],
+  石家庄: [38.0428, 114.5149, 'Asia/Shanghai'], 兰州: [36.0611, 103.8343, 'Asia/Shanghai'],
+  银川: [38.4872, 106.2309, 'Asia/Shanghai'], 西宁: [36.6171, 101.7782, 'Asia/Shanghai'],
+  拉萨: [29.6520, 91.1721, 'Asia/Shanghai'], 乌鲁木齐: [43.8256, 87.6168, 'Asia/Shanghai'],
+  呼和浩特: [40.8424, 111.7490, 'Asia/Shanghai'], 南昌: [28.6820, 115.8579, 'Asia/Shanghai'],
+  无锡: [31.4912, 120.3119, 'Asia/Shanghai'], 宁波: [29.8683, 121.5440, 'Asia/Shanghai'],
+  温州: [28.0006, 120.6722, 'Asia/Shanghai'], 鸡西: [45.3000, 130.9696, 'Asia/Shanghai'],
 
   // ───────────────────────────── 🇭🇰🇲🇴🇹🇼 港澳台 ──────────────────────────
-  香港: [22.3193, 114.1694], 澳门: [22.1987, 113.5439],
-  台北: [25.0330, 121.5654], 高雄: [22.6273, 120.3014],
-  台中: [24.1477, 120.6736],
+  香港: [22.3193, 114.1694, 'Asia/Hong_Kong'], 澳门: [22.1987, 113.5439, 'Asia/Macau'],
+  台北: [25.0330, 121.5654, 'Asia/Taipei'], 高雄: [22.6273, 120.3014, 'Asia/Taipei'],
+  台中: [24.1477, 120.6736, 'Asia/Taipei'],
 
   // ───────────────────────────── 🌏 东南亚 ───────────────────────────────
-  新加坡: [1.3521, 103.8198, 120], 吉隆坡: [3.1390, 101.6869, 120],
-  曼谷: [13.7563, 100.5018], 雅加达: [-6.2088, 106.8456],
-  胡志明市: [10.8231, 106.6297], 马尼拉: [14.5995, 120.9842],
-  金边: [11.5564, 104.9282], 仰光: [16.8661, 96.1951, 97.5],
-  河内: [21.0278, 105.8342], 清迈: [18.7061, 98.9817],
-  槟城: [5.4164, 100.3327, 120], 巴厘岛: [-8.3405, 115.0920],
+  新加坡: [1.3521, 103.8198, 'Asia/Singapore'], 吉隆坡: [3.1390, 101.6869, 'Asia/Kuala_Lumpur'],
+  曼谷: [13.7563, 100.5018, 'Asia/Bangkok'], 雅加达: [-6.2088, 106.8456, 'Asia/Jakarta'],
+  胡志明市: [10.8231, 106.6297, 'Asia/Ho_Chi_Minh'], 马尼拉: [14.5995, 120.9842, 'Asia/Manila'],
+  金边: [11.5564, 104.9282, 'Asia/Phnom_Penh'], 仰光: [16.8661, 96.1951, 'Asia/Yangon'],
+  河内: [21.0278, 105.8342, 'Asia/Bangkok'], 清迈: [18.7061, 98.9817, 'Asia/Bangkok'],
+  槟城: [5.4164, 100.3327, 'Asia/Kuala_Lumpur'], 巴厘岛: [-8.3405, 115.0920, 'Asia/Makassar'],
 
   // ───────────────────────────── 🇯🇵 日本 ───────────────────────────────
   // Japanese 四柱推命 user base. Canonical keys are Simplified Chinese;
   // Japanese kanji forms (東京, 大阪, 横浜, 神戸, 広島, 福岡) are registered
   // as aliases in CITY_ALIASES below.
-  东京: [35.6762, 139.6503], 大阪: [34.6937, 135.5023],
-  京都: [35.0116, 135.7681], 横滨: [35.4437, 139.6380],
-  名古屋: [35.1815, 136.9066], 福冈: [33.5904, 130.4017],
-  札幌: [43.0618, 141.3545], 神户: [34.6901, 135.1956],
-  仙台: [38.2682, 140.8694], 广岛: [34.3853, 132.4553],
+  东京: [35.6762, 139.6503, 'Asia/Tokyo'], 大阪: [34.6937, 135.5023, 'Asia/Tokyo'],
+  京都: [35.0116, 135.7681, 'Asia/Tokyo'], 横滨: [35.4437, 139.6380, 'Asia/Tokyo'],
+  名古屋: [35.1815, 136.9066, 'Asia/Tokyo'], 福冈: [33.5904, 130.4017, 'Asia/Tokyo'],
+  札幌: [43.0618, 141.3545, 'Asia/Tokyo'], 神户: [34.6901, 135.1956, 'Asia/Tokyo'],
+  仙台: [38.2682, 140.8694, 'Asia/Tokyo'], 广岛: [34.3853, 132.4553, 'Asia/Tokyo'],
 
   // ───────────────────────────── 🇰🇷 韓國 ───────────────────────────────
   // Korean 사주 user base. Canonical keys are Simplified Chinese;
   // Hangul forms (서울, 부산, etc.) and traditional Chinese forms (首爾)
   // are registered as aliases in CITY_ALIASES below.
-  // Entries with an explicit 135 (3rd element) are for KST cities whose
-  // longitude rounds to 120° by default — see header comment.
-  首尔: [37.5665, 126.9780, 135], 釜山: [35.1796, 129.0756],
-  仁川: [37.4563, 126.7052, 135], 大邱: [35.8714, 128.6014],
-  光州: [35.1595, 126.8526, 135], 大田: [36.3504, 127.3845, 135],
+  首尔: [37.5665, 126.9780, 'Asia/Seoul'], 釜山: [35.1796, 129.0756, 'Asia/Seoul'],
+  仁川: [37.4563, 126.7052, 'Asia/Seoul'], 大邱: [35.8714, 128.6014, 'Asia/Seoul'],
+  光州: [35.1595, 126.8526, 'Asia/Seoul'], 大田: [36.3504, 127.3845, 'Asia/Seoul'],
 
   // ───────────────────────────── 🇺🇸 北美 ───────────────────────────────
-  纽约: [40.7128, -74.0060], 洛杉矶: [34.0522, -118.2437],
-  旧金山: [37.7749, -122.4194], 西雅图: [47.6062, -122.3321],
-  芝加哥: [41.8781, -87.6298], 休斯顿: [29.7604, -95.3698],
-  波士顿: [42.3601, -71.0589], 华盛顿: [38.9072, -77.0369],
+  纽约: [40.7128, -74.0060, 'America/New_York'], 洛杉矶: [34.0522, -118.2437, 'America/Los_Angeles'],
+  旧金山: [37.7749, -122.4194, 'America/Los_Angeles'], 西雅图: [47.6062, -122.3321, 'America/Los_Angeles'],
+  芝加哥: [41.8781, -87.6298, 'America/Chicago'], 休斯顿: [29.7604, -95.3698, 'America/Chicago'],
+  波士顿: [42.3601, -71.0589, 'America/New_York'], 华盛顿: [38.9072, -77.0369, 'America/New_York'],
   // 🇨🇦 加拿大 (华人命理大市场)
-  多伦多: [43.6532, -79.3832], 温哥华: [49.2827, -123.1207],
-  蒙特利尔: [45.5017, -73.5673],
+  多伦多: [43.6532, -79.3832, 'America/Toronto'], 温哥华: [49.2827, -123.1207, 'America/Vancouver'],
+  蒙特利尔: [45.5017, -73.5673, 'America/Toronto'],
 
   // ───────────────────────────── 🇦🇺 大洋洲 ──────────────────────────────
-  悉尼: [-33.8688, 151.2093], 墨尔本: [-37.8136, 144.9631],
-  布里斯班: [-27.4698, 153.0251],
+  悉尼: [-33.8688, 151.2093, 'Australia/Sydney'], 墨尔本: [-37.8136, 144.9631, 'Australia/Melbourne'],
+  布里斯班: [-27.4698, 153.0251, 'Australia/Brisbane'],
 
   // ───────────────────────────── 🇪🇺 欧洲 ───────────────────────────────
-  // Paris needs an explicit meridian (CET=15°) because its longitude 2.35°
-  // rounds to 0° (=GMT) by default. Frankfurt 8.68° happens to round to 15°
-  // correctly, London is at 0° already.
-  伦敦: [51.5074, -0.1278], 巴黎: [48.8566, 2.3522, 15],
-  法兰克福: [50.1109, 8.6821],
+  伦敦: [51.5074, -0.1278, 'Europe/London'], 巴黎: [48.8566, 2.3522, 'Europe/Paris'],
+  法兰克福: [50.1109, 8.6821, 'Europe/Berlin'],
 
   // 默认兜底 — 北京
-  默认: [39.9042, 116.4074],
+  默认: [39.9042, 116.4074, 'Asia/Shanghai'],
 };
 
 /**
@@ -173,24 +162,15 @@ export const CITY_ALIASES: Record<string, string> = {
 };
 
 /** Exact key or alias lookup. Undefined for a city the cache does not hold. */
-export function findLocation(
-  city: string,
-): [number, number] | [number, number, number] | undefined {
+export function findLocation(city: string): CityLocation | undefined {
   const direct = CITY_CACHE[city];
   if (direct) return direct;
   const canonical = CITY_ALIASES[city];
   return canonical === undefined ? undefined : CITY_CACHE[canonical];
 }
 
-/**
- * Returns [latitude, longitude, standardMeridian?] for the city.
- * The third element is only present for cities whose clock-time reference
- * meridian doesn't match `Math.round(longitude/15)*15` — callers should
- * pass it to `trueSolarTime(..., standardMeridian)` when present.
- */
-export function getLocation(
-  city: string,
-): [number, number] | [number, number, number] {
+/** Like `findLocation`, but throws for a city the cache does not hold. */
+export function getLocation(city: string): CityLocation {
   const known = findLocation(city);
   if (known) return known;
   const fallback = CITY_CACHE[DEFAULT_CITY];
@@ -199,7 +179,7 @@ export function getLocation(
   }
   throw new Error(
     `City "${city}" not in built-in cache. ` +
-      `Pass longitude/latitude explicitly, or add the city to cityCache.ts. ` +
+      `Pass longitude, latitude and the IANA time zone explicitly. ` +
       `Currently supported: ~90 cities across 🇨🇳🇭🇰🇲🇴🇹🇼 Greater China, ` +
       `🇯🇵 Japan, 🇰🇷 Korea, 🌏 SE Asia, 🇺🇸🇨🇦 North America, ` +
       `🇦🇺 Oceania, and 🇪🇺 Europe. Traditional Chinese, Japanese kanji, ` +

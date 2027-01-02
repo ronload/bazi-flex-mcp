@@ -20,10 +20,9 @@ interface Probe {
 	fengShuiInstitute: string;
 }
 
-const BEIJING: Place = { city: "北京" };
+/** Most of the audited implementations take the clock as it is, so summer time is left in. */
+const BEIJING: Place = { city: "北京", standardMeridian: 120 };
 const KASHGAR: Place = { longitude: 75.9, latitude: 39.5, standardMeridian: 120 };
-
-const CHINA_SUMMER_TIME_MERIDIAN = 135;
 
 function at(year: number, month: number, day: number, hour: number, minute = 0): Birth {
 	return { year, month, day, hour, minute, gender: 1 };
@@ -145,20 +144,10 @@ describe("Jade Almanac convention probes", () => {
 	}
 
 	test("B1 with summer time taken off is what bazi-calculator.com returned", () => {
-		const pillars = pillarsOf({
-			...LATE_ZI_HOUR,
-			...BEIJING,
-			standardMeridian: CHINA_SUMMER_TIME_MERIDIAN,
-		});
-		expect(pillars).toBe("庚午 壬午 辛亥 己亥");
+		expect(pillarsOf({ ...LATE_ZI_HOUR, city: "北京" })).toBe("庚午 壬午 辛亥 己亥");
 	});
 
 	test("E1 with summer time taken off moves from 申时 to 未时", () => {
-		const pillars = pillarsOf({
-			...SUMMER_TIME_AFTERNOON,
-			...BEIJING,
-			standardMeridian: CHINA_SUMMER_TIME_MERIDIAN,
-		});
-		expect(pillars).toBe("戊辰 己未 辛未 乙未");
+		expect(pillarsOf({ ...SUMMER_TIME_AFTERNOON, city: "北京" })).toBe("戊辰 己未 辛未 乙未");
 	});
 });
