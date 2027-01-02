@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "bazi-flex-mcp",
+	"name": "hap",
 	"main": "src/transports/http.ts",
 	"compatibility_date": "2026-01-01",
 	"compatibility_flags": ["nodejs_compat"],
@@ -11,6 +11,7 @@
 		"production": {
 			"name": "bazi-flex",
 			"routes": [
+				{ "pattern": "hap.sh", "custom_domain": true },
 				{ "pattern": "bazi-flex.ronaldluo.com", "custom_domain": true }
 			]
 		}

@@ -4,7 +4,7 @@ import { registerGetBaziChartPartial } from "../tools/getBaziChartPartial/index.
 
 export function createServer(): McpServer {
 	const server = new McpServer({
-		name: "bazi-flex-mcp",
+		name: "hap",
 		version: "0.0.1",
 	});
 

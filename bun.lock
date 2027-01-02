@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "bazi-flex-mcp",
+      "name": "hap",
       "dependencies": {
         "@bazi-flex/core": "workspace:*",
         "@hono/mcp": "^0.4.5",

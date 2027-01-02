@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_LIUNIAN_YEARS } from "../shared/request.js";
 import { utcOffsetInput } from "../shared/utcOffset.js";
 
 export const inputShape = {
@@ -28,6 +29,6 @@ export const inputShape = {
 		.int()
 		.optional()
 		.describe(
-			"End year for the 流年 table. Years are 立春-bounded 干支年, not Gregorian years. Defaults to the 干支年 of referenceDate plus 3.",
+			`End year for the 流年 table. Years are 立春-bounded 干支年, not Gregorian years. Defaults to the 干支年 of referenceDate plus 3. One call covers at most ${MAX_LIUNIAN_YEARS} years, so pass liunianStart and liunianEnd together for a window far from referenceDate.`,
 		),
 };

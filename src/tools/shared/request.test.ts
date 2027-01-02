@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resolveChartRequest } from "./request.js";
+import { MAX_LIUNIAN_YEARS, resolveChartRequest } from "./request.js";
 
 describe("resolveChartRequest", () => {
 	test("referenceYear is Gregorian, currentSexagenaryYear is 立春-bounded", () => {
@@ -62,5 +62,20 @@ describe("resolveChartRequest", () => {
 		});
 		expect(r.referenceDate).toBe("2026-07-21");
 		expect(called).toBe(0);
+	});
+
+	test("a 流年 range may cover the limit but not one year more", () => {
+		const start = 1990;
+		const lastAllowed = start + MAX_LIUNIAN_YEARS - 1;
+		const rangeTo = (liunianEnd: number) => () =>
+			resolveChartRequest({ referenceDate: "2026-07-21", liunianStart: start, liunianEnd });
+		expect(rangeTo(lastAllowed)().liunianRange).toEqual({ start, end: lastAllowed });
+		expect(rangeTo(lastAllowed + 1)).toThrow("covers 121 years");
+	});
+
+	test("the limit also covers a range whose other end is the default", () => {
+		expect(() => resolveChartRequest({ referenceDate: "2026-07-21", liunianStart: 1000 })).toThrow(
+			"Pass both liunianStart and liunianEnd",
+		);
 	});
 });
