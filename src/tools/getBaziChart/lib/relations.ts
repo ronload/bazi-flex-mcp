@@ -11,15 +11,7 @@ import { PILLAR_KEYS, type PillarKey } from "../../../ganzhi/data.js";
 import type { PillarMap } from "../types.js";
 
 export type RelationType =
-	| "相合"
-	| "相冲"
-	| "相害"
-	| "相破"
-	| "暗合"
-	| "自刑"
-	| "三刑"
-	| "克"
-	| "其他";
+	"相合" | "相冲" | "相害" | "相破" | "暗合" | "自刑" | "三刑" | "克" | "其他";
 
 export interface PillarRelationPair {
 	kind: "天干" | "地支";
