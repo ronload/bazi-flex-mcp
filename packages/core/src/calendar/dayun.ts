@@ -6,8 +6,8 @@ import {
 	type SolarTime,
 } from "tyme4ts";
 import { findGanRelations } from "../lib/relations.js";
-import type { BirthInstant } from "./birthInstant.js";
 import { hiddenTenStarsOf, mainStarOf, voidBranchString } from "./pillar.js";
+import type { TwoClockInstant } from "./twoClockInstant.js";
 
 const DECADE_FORTUNE_COUNT = 9;
 
@@ -64,7 +64,7 @@ function onsetAtBirthplace(onBirthClock: SolarTime, distance: ChildLimit): Solar
 }
 
 export function buildDayun(
-	birth: BirthInstant,
+	birth: TwoClockInstant,
 	gender: Gender,
 	dayMaster: HeavenStem,
 	currentYear: number = new Date().getFullYear(),

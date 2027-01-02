@@ -2,7 +2,6 @@ import { EightChar, Gender, type SixtyCycle, SolarDay } from "tyme4ts";
 import { findGanRelations, findZhiRelations } from "../lib/relations.js";
 import { calcShenshaForPillars, type ShenshaResult } from "../lib/shensha.js";
 import type { ClockDateTime } from "../lib/solarTime.js";
-import { birthInstantOf, solarTimeOf } from "./birthInstant.js";
 import { type DayPillarAmbiguity, dayPillarAmbiguityOf } from "./dayRollover.js";
 import { buildDayun, type DayunEntry } from "./dayun.js";
 import { buildPillar, dayMasterStarOf, mainStarOf, type Pillar, voidBranchesOf } from "./pillar.js";
@@ -12,7 +11,9 @@ import {
 	midpointOfPillarWindow,
 	type TermAmbiguity,
 	termAmbiguityOf,
+	termPillarsAt,
 } from "./term.js";
+import { toTymeTime, twoClockInstantOf } from "./twoClockInstant.js";
 import { calcWuxingScore, type WuxingScore } from "./wuxing.js";
 
 export interface BaziChartInput {
@@ -145,16 +146,16 @@ export function buildBaziChart(input: BaziChartInput): BaziChart {
 
 	applySect(sect);
 
-	const birth = birthInstantOf(clockDt, standardMeridian);
-	const termChar = birth.onTermClock.getLunarHour().getEightChar();
+	const birth = twoClockInstantOf(clockDt, standardMeridian);
+	const termPillars = termPillarsAt(birth);
 
-	const solarTime = solarTimeOf(solarDt);
+	const solarTime = toTymeTime(solarDt);
 	const lunarHour = solarTime.getLunarHour();
 	const solarChar = lunarHour.getEightChar();
 
 	const eightChar = new EightChar(
-		termChar.getYear(),
-		termChar.getMonth(),
+		termPillars.年柱,
+		termPillars.月柱,
 		solarChar.getDay(),
 		solarChar.getHour(),
 	);

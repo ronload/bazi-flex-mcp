@@ -11,16 +11,16 @@ const SECONDS_PER_DEGREE = 240;
  * everywhere, so a birth can only be placed before or after it once both are on
  * the same clock. True solar time is not that clock: it belongs to 日柱 and 时柱.
  */
-export interface BirthInstant {
+export interface TwoClockInstant {
 	onBirthClock: SolarTime;
 	onTermClock: SolarTime;
 }
 
-export function solarTimeOf(dt: ClockDateTime): SolarTime {
+export function toTymeTime(dt: ClockDateTime): SolarTime {
 	return SolarTime.fromYmdHms(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second ?? 0);
 }
 
-export function secondsAfter(instant: BirthInstant, seconds: number): BirthInstant {
+export function secondsAfter(instant: TwoClockInstant, seconds: number): TwoClockInstant {
 	return {
 		onBirthClock: instant.onBirthClock.next(seconds),
 		onTermClock: instant.onTermClock.next(seconds),
@@ -28,11 +28,11 @@ export function secondsAfter(instant: BirthInstant, seconds: number): BirthInsta
 }
 
 /** A birth clock nobody specified is taken to be the term clock itself. */
-export function birthInstantOf(
+export function twoClockInstantOf(
 	clockDt: ClockDateTime,
 	standardMeridian: number = TERM_CLOCK_MERIDIAN,
-): BirthInstant {
-	const onBirthClock = solarTimeOf(clockDt);
+): TwoClockInstant {
+	const onBirthClock = toTymeTime(clockDt);
 	const secondsBehindTermClock = Math.round(
 		(TERM_CLOCK_MERIDIAN - standardMeridian) * SECONDS_PER_DEGREE,
 	);

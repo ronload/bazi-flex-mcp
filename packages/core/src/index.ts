@@ -20,6 +20,7 @@ export {
 	type TermSplitPillars,
 	termAmbiguityOf,
 } from "./calendar/term.js";
+export { type TwoClockInstant, twoClockInstantOf } from "./calendar/twoClockInstant.js";
 export { calcWuxingScore, type ElementScore, type WuxingScore } from "./calendar/wuxing.js";
 export {
 	type GetBaziChartInput,

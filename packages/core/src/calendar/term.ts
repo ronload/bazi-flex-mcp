@@ -1,6 +1,6 @@
 import type { SixtyCycle, SolarDay, SolarTime } from "tyme4ts";
 import { formatDate, pad2 } from "../lib/datetime.js";
-import { type BirthInstant, birthInstantOf, secondsAfter } from "./birthInstant.js";
+import { secondsAfter, type TwoClockInstant, twoClockInstantOf } from "./twoClockInstant.js";
 
 export interface TermSplitPillars {
 	年柱: string;
@@ -30,7 +30,7 @@ interface TermPillars {
 
 interface JieOnDate {
 	name: string;
-	at: BirthInstant;
+	at: TwoClockInstant;
 	secondsIntoDay: number;
 }
 
@@ -40,28 +40,28 @@ function toIso(time: SolarTime): string {
 	return `${date}T${pad2(time.getHour())}:${pad2(time.getMinute())}:${pad2(time.getSecond())}`;
 }
 
-function startOfDay(day: SolarDay, standardMeridian: number | undefined): BirthInstant {
-	return birthInstantOf(
+function startOfDay(day: SolarDay, standardMeridian: number | undefined): TwoClockInstant {
+	return twoClockInstantOf(
 		{ year: day.getYear(), month: day.getMonth(), day: day.getDay(), hour: 0, minute: 0 },
 		standardMeridian,
 	);
 }
 
-function lastSecondOfDay(dayStart: BirthInstant): BirthInstant {
+function lastSecondOfDay(dayStart: TwoClockInstant): TwoClockInstant {
 	return secondsAfter(dayStart, SECONDS_PER_DAY - 1);
 }
 
-function pillarsAt(instant: BirthInstant): TermPillars {
+export function termPillarsAt(instant: TwoClockInstant): TermPillars {
 	const eightChar = instant.onTermClock.getLunarHour().getEightChar();
 	return { 年柱: eightChar.getYear(), 月柱: eightChar.getMonth() };
 }
 
-function splitPillarsAt(instant: BirthInstant): TermSplitPillars {
-	const { 年柱, 月柱 } = pillarsAt(instant);
+function splitPillarsAt(instant: TwoClockInstant): TermSplitPillars {
+	const { 年柱, 月柱 } = termPillarsAt(instant);
 	return { 年柱: 年柱.toString(), 月柱: 月柱.toString() };
 }
 
-function jieDuring(dayStart: BirthInstant): JieOnDate | undefined {
+function jieDuring(dayStart: TwoClockInstant): JieOnDate | undefined {
 	const term = lastSecondOfDay(dayStart).onTermClock.getTerm();
 	if (!term.isJie()) return undefined;
 	const secondsIntoDay = term.getJulianDay().getSolarTime().subtract(dayStart.onTermClock);
@@ -81,7 +81,7 @@ function affectedPillars(before: TermSplitPillars, after: TermSplitPillars): str
  * the date ends at the birthplace, so a 節 claims the entire day it falls on.
  */
 export function dayTermPillars(day: SolarDay, standardMeridian?: number): TermPillars {
-	return pillarsAt(lastSecondOfDay(startOfDay(day, standardMeridian)));
+	return termPillarsAt(lastSecondOfDay(startOfDay(day, standardMeridian)));
 }
 
 export function termAmbiguityOf(day: SolarDay, standardMeridian?: number): TermAmbiguity | null {
@@ -104,7 +104,7 @@ export function termAmbiguityOf(day: SolarDay, standardMeridian?: number): TermA
  * anything that needs one, which keeps 大运 direction agreeing with 年柱 on the
  * days where the 節 lands after noon.
  */
-export function midpointOfPillarWindow(day: SolarDay, standardMeridian?: number): BirthInstant {
+export function midpointOfPillarWindow(day: SolarDay, standardMeridian?: number): TwoClockInstant {
 	const dayStart = startOfDay(day, standardMeridian);
 	const windowStart = jieDuring(dayStart)?.secondsIntoDay ?? 0;
 	return secondsAfter(dayStart, windowStart + Math.floor((SECONDS_PER_DAY - windowStart) / 2));
