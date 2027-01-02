@@ -5,24 +5,28 @@ import {
 	type ResolvedChartRequest,
 	resolveChartRequest,
 } from "./request.js";
+import { standardMeridianOf } from "./utcOffset.js";
 
 interface ChartToolInput extends ChartRequestParams {
 	year: number;
 	month: number;
 	day: number;
+	utcOffset?: number | undefined;
 }
 
 interface SplitChartInput<I> {
-	coreInput: Omit<I, keyof ChartRequestParams>;
+	coreInput: Omit<I, keyof ChartRequestParams | "utcOffset"> & {
+		standardMeridian: number | undefined;
+	};
 	birth: BirthDate;
 	req: ResolvedChartRequest;
 }
 
-/** Separates the presentation-only params from what the upstream engine takes. */
+/** Separates the presentation-only params from what the calculation core takes, in its terms. */
 export function splitChartInput<I extends ChartToolInput>(input: I): SplitChartInput<I> {
-	const { referenceDate, liunianStart, liunianEnd, ...coreInput } = input;
+	const { referenceDate, liunianStart, liunianEnd, utcOffset, ...rest } = input;
 	return {
-		coreInput,
+		coreInput: { ...rest, standardMeridian: standardMeridianOf(utcOffset) },
 		birth: { year: input.year, month: input.month, day: input.day },
 		req: resolveChartRequest({ referenceDate, liunianStart, liunianEnd }),
 	};

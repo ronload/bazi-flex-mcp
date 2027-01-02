@@ -1,7 +1,6 @@
 import { getThreePillarChart } from "@bazi-flex/core";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { jsonToolResult, splitChartInput } from "../shared/handler.js";
-import { standardMeridianOf } from "../shared/utcOffset.js";
 import { toolDescriptionLines } from "./description.js";
 import { enrichPartialResult } from "./enrich.js";
 import { inputShape } from "./schema.js";
@@ -18,13 +17,9 @@ export function registerGetBaziChartPartial(server: McpServer): void {
 			description: toolDescriptionLines.join("\n"),
 			inputSchema: inputShape,
 		},
-		async ({ utcOffset, ...input }) => {
+		async (input) => {
 			const { coreInput, birth, req } = splitChartInput(input);
-			const chart = getThreePillarChart({
-				...coreInput,
-				standardMeridian: standardMeridianOf(utcOffset),
-			});
-			return jsonToolResult(enrichPartialResult(chart, birth, req));
+			return jsonToolResult(enrichPartialResult(getThreePillarChart(coreInput), birth, req));
 		},
 	);
 }

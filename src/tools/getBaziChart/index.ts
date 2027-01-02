@@ -1,7 +1,6 @@
 import { getBaziChart } from "@bazi-flex/core";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { jsonToolResult, splitChartInput } from "../shared/handler.js";
-import { standardMeridianOf } from "../shared/utcOffset.js";
 import { toolDescriptionLines } from "./description.js";
 import { enrichResult } from "./enrich.js";
 import { sectOf } from "./lib/dayBoundary.js";
@@ -22,13 +21,9 @@ export function registerGetBaziChart(server: McpServer): void {
 			description: toolDescriptionLines.join("\n"),
 			inputSchema: inputShape,
 		},
-		async ({ utcOffset, dayBoundary, ...input }) => {
+		async ({ dayBoundary, ...input }) => {
 			const { coreInput, birth, req } = splitChartInput(input);
-			const chart = getBaziChart({
-				...coreInput,
-				standardMeridian: standardMeridianOf(utcOffset),
-				sect: sectOf(dayBoundary),
-			});
+			const chart = getBaziChart({ ...coreInput, sect: sectOf(dayBoundary) });
 			return jsonToolResult(enrichResult(chart, birth, req));
 		},
 	);
