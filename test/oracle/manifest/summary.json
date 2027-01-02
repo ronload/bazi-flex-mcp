@@ -5,12 +5,12 @@
 		"core": {
 			"cases": 4914,
 			"deduped": 45,
-			"aggregate": "74c23b227cf947aa"
+			"aggregate": "ad19625081dae622"
 		},
 		"toolFull": {
 			"cases": 4811,
 			"deduped": 148,
-			"aggregate": "478f8ae61a23a968"
+			"aggregate": "dd3478a95121b769"
 		},
 		"toolPartial": {
 			"cases": 3030,
