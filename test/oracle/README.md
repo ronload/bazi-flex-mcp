@@ -2,7 +2,7 @@
 
 "Oracle" is the testing term (test oracle): the source of truth a run is judged
 against. Here that source is the current code's actual behaviour on top of
-`tyme4ts@1.5.3`. Nothing to do with Oracle
+`tyme4ts@1.5.6`. Nothing to do with Oracle
 Corporation; it is fully offline and touches no network service.
 
 It exists because the calculation was vendored into this repo and the later
@@ -30,24 +30,24 @@ generated payloads out of version control.
 
 ## Layout
 
-| File | Responsibility |
-| --- | --- |
-| `corpus.ts` | The corpus: six layers, deterministic, gated by `CORPUS_VERSION` |
-| `cities.ts` | Frozen snapshot of the city tables |
-| `prng.ts` | mulberry32. `Math.random()` is banned in this directory |
-| `surfaces.ts` | The three surfaces plus the clock freeze |
-| `canonical.ts` | Canonical serialisation, fingerprints, deep diff |
-| `manifest.ts` | Baseline file I/O and comparison |
-| `coverage.ts` | Corpus coverage, measured from outputs rather than inputs |
-| `versions.test.ts` | Installed-version guard |
+| File               | Responsibility                                                   |
+| ------------------ | ---------------------------------------------------------------- |
+| `corpus.ts`        | The corpus: six layers, deterministic, gated by `CORPUS_VERSION` |
+| `cities.ts`        | Frozen snapshot of the city tables                               |
+| `prng.ts`          | mulberry32. `Math.random()` is banned in this directory          |
+| `surfaces.ts`      | The three surfaces plus the clock freeze                         |
+| `canonical.ts`     | Canonical serialisation, fingerprints, deep diff                 |
+| `manifest.ts`      | Baseline file I/O and comparison                                 |
+| `coverage.ts`      | Corpus coverage, measured from outputs rather than inputs        |
+| `versions.test.ts` | Installed-version guard                                          |
 
 ## The three surfaces
 
 - **`core`**: `@bazi-flex/core` `getBaziChart()`, including `sect` /
-  `useTrueSolarTime` / `standardMeridian` which the MCP schema does not expose.
-  This baseline was captured against the published package before vendoring, so
-  an unmoved `core` aggregate is a standing proof that the in-repo calculation
-  still agrees with it.
+  `useTrueSolarTime` / `standardMeridian`, which the tool surfaces leave unset.
+  This baseline was first captured against the published package before
+  vendoring. Every intended departure since then is listed under "Deliberate
+  divergences" in `packages/core/README.md`.
 - **`toolFull`**: the full `getBaziChart` MCP payload.
 - **`toolPartial`**: the `getBaziChartPartial` payload.
 
@@ -56,14 +56,14 @@ reviewed baseline change, not a surprise.
 
 ## What each corpus layer guards
 
-| Layer | Cases | Guards |
-| --- | --- | --- |
-| `random` | 2000 | Broad regression across the full 1900-2100 span |
-| `daypillar` | 60 | 60 consecutive days is one full 甲子, covering all 10 sparse 神煞 day-pillar sets and the whole 旬空 rotation |
-| `midnight` | 296 | 早晚子 (`sect` 1/2), 时辰 rolling over 子时, 真太阳时 correction crossing midnight |
-| `lichun` | 1407 | 立春 plus/minus 48h every year, including the plus/minus 1 minute pair, the only place a one-minute change must flip the 年柱 |
-| `jieqi` | 1044 | The 月柱 boundary at each of the 12 節 |
-| `city` | 152 | Every city key and alias, including the 5 standard-meridian overrides |
+| Layer       | Cases | Guards                                                                                                                        |
+| ----------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `random`    | 2000  | Broad regression across the full 1900-2100 span                                                                               |
+| `daypillar` | 60    | 60 consecutive days is one full 甲子, covering all 10 sparse 神煞 day-pillar sets and the whole 旬空 rotation                 |
+| `midnight`  | 296   | 早晚子 (`sect` 1/2), 时辰 rolling over 子时, 真太阳时 correction crossing midnight                                            |
+| `lichun`    | 1407  | 立春 plus/minus 48h every year, including the plus/minus 1 minute pair, the only place a one-minute change must flip the 年柱 |
+| `jieqi`     | 1044  | The 月柱 boundary at each of the 12 節                                                                                        |
+| `city`      | 152   | Every city key and alias, including the standard-meridian overrides                                                           |
 
 `daypillar` and `city` are exhaustive rather than sampled, because their spaces
 are small and their triggers are sparse: some 神煞 fire on 3 of the 60 day

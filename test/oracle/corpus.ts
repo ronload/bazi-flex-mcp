@@ -207,7 +207,7 @@ function dayPillarLayer(): OracleCase[] {
  * large enough to push the corrected instant into a different calendar day.
  *
  * 首尔 is the corrected variant because its standard-meridian override produces
- * the largest correction in the table.
+ * a correction of about half an hour, enough to cross 23:00 and midnight here.
  */
 function midnightLayer(): OracleCase[] {
 	const bases: Wall[] = [

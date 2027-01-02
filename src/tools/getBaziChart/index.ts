@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { jsonToolResult, splitChartInput } from "../shared/handler.js";
 import { toolDescriptionLines } from "./description.js";
 import { enrichResult } from "./enrich.js";
+import { sectOf } from "./lib/dayBoundary.js";
 import { inputShape } from "./schema.js";
 
 export { toolDescriptionLines } from "./description.js";
@@ -20,9 +21,10 @@ export function registerGetBaziChart(server: McpServer): void {
 			description: toolDescriptionLines.join("\n"),
 			inputSchema: inputShape,
 		},
-		async (input) => {
+		async ({ dayBoundary, ...input }) => {
 			const { coreInput, birth, req } = splitChartInput(input);
-			return jsonToolResult(enrichResult(getBaziChart(coreInput), birth, req));
+			const chart = getBaziChart({ ...coreInput, sect: sectOf(dayBoundary) });
+			return jsonToolResult(enrichResult(chart, birth, req));
 		},
 	);
 }
