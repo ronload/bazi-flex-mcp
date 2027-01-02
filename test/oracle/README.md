@@ -44,7 +44,7 @@ generated payloads out of version control.
 ## The three surfaces
 
 - **`core`**: `@bazi-flex/core` `getBaziChart()`, including `sect` /
-  `useTrueSolarTime` / `standardMeridian` which the MCP schema does not expose.
+  `useTrueSolarTime` / `standardMeridian`, which the tool surfaces leave unset.
   This baseline was first captured against the published package before
   vendoring. Every intended departure since then is listed under "Deliberate
   divergences" in `packages/core/README.md`.

@@ -78,6 +78,7 @@ Computes a full Bazi chart from a complete birth time.
 | `longitude`     | number (°E)    | no       |                                                                                    |
 | `latitude`      | number (°N)    | no       |                                                                                    |
 | `utcOffset`     | number (hours) | no       | offset of the clock the birth time was read from; see below                        |
+| `dayBoundary`   | `23:00`/`00:00` | no      | when the day pillar moves on; defaults to `23:00`                                  |
 | `referenceDate` | `YYYY-MM-DD`   | no       | decides which decade-cycle is marked `当前`; defaults to today                      |
 | `liunianStart`  | int (year)     | no       | first Gregorian year for `八字.流年`; defaults to `referenceDate - 3`               |
 | `liunianEnd`    | int (year)     | no       | last Gregorian year for `八字.流年`; defaults to `referenceDate + 3`                |
@@ -98,6 +99,8 @@ Offsets that changed over the years are not tracked. Singapore and Malaysia ran 
 - 年柱, 月柱 and 起运 follow the actual instant of birth. A solar term happens at one moment worldwide, so it is compared with the birth on the same clock. 立春 2000 fell at 20:40 in Beijing and 07:40 in New York.
 - 日柱 and 时柱 follow true solar time when a location is given, otherwise the clock reading.
 - 起运日期 and the 大运 years are dates at the birthplace.
+
+Schools differ on when the day pillar moves on. The default is 23:00. With `dayBoundary: "00:00"`, a birth between 23:00 and midnight keeps the day pillar of its own date, while its hour pillar is still the 子时 that opens the next day. Births at any other time are unaffected, and assistants are told to leave it alone unless the user asks.
 
 ### Output shape (post-processing on top of the calculation core)
 
