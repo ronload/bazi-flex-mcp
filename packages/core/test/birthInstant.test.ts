@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ChildLimit, SolarTerm, type SolarTime } from "tyme4ts";
+import { SolarTerm, type SolarTime } from "tyme4ts";
 import { type GetBaziChartInput, getBaziChart } from "../src/getBaziChart.js";
 
 const MINUTE = 60;
@@ -130,15 +130,6 @@ describe("大运 is dated at the birthplace", () => {
 			expect(first.起始年份).toBe(Number(起运日期.split("-")[0]));
 			expect(first.起始年龄).toBe(first.起始年份 - 1999 + 1);
 		}
-	});
-
-	test("one birth's clock does not leak into the next, or into tyme4ts itself", () => {
-		const input = { year: 1990, month: 6, day: 15, hour: 10, gender: 1 } as const;
-		const fresh = getBaziChart(input);
-		const shared = ChildLimit.provider;
-		getBaziChart({ ...input, city: "洛杉矶" });
-		expect(ChildLimit.provider).toBe(shared);
-		expect(getBaziChart(input)).toEqual(fresh);
 	});
 });
 

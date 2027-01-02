@@ -1,10 +1,8 @@
 import {
 	ChildLimit,
-	type ChildLimitInfo,
 	DefaultChildLimitProvider,
 	type Gender,
 	type HeavenStem,
-	type SolarTerm,
 	type SolarTime,
 } from "tyme4ts";
 import { findGanRelations } from "../lib/relations.js";
@@ -12,6 +10,8 @@ import type { BirthInstant } from "./birthInstant.js";
 import { hiddenTenStarsOf, mainStarOf, voidBranchString } from "./pillar.js";
 
 const DECADE_FORTUNE_COUNT = 9;
+
+const YEARS_PER_DECADE = 10;
 
 export interface DayunEntry {
 	起始年龄: number;
@@ -49,40 +49,18 @@ function dayMasterRelation(dayMaster: HeavenStem, fortuneStem: HeavenStem): stri
  * The distance to the 節 has to be measured on the term clock, but 起运日期, 虚岁
  * and the decade years are dates at the birthplace, so they count from there.
  */
-class BirthClockChildLimitProvider extends DefaultChildLimitProvider {
-	private readonly onBirthClock: SolarTime;
-
-	constructor(onBirthClock: SolarTime) {
-		super();
-		this.onBirthClock = onBirthClock;
-	}
-
-	override getInfo(onTermClock: SolarTime, term: SolarTerm): ChildLimitInfo {
-		const limit = super.getInfo(onTermClock, term);
-		return this.next(
-			this.onBirthClock,
-			limit.getYearCount(),
-			limit.getMonthCount(),
-			limit.getDayCount(),
-			limit.getHourCount(),
-			limit.getMinuteCount(),
+function onsetAtBirthplace(onBirthClock: SolarTime, distance: ChildLimit): SolarTime {
+	return new DefaultChildLimitProvider()
+		.next(
+			onBirthClock,
+			distance.getYearCount(),
+			distance.getMonthCount(),
+			distance.getDayCount(),
+			distance.getHourCount(),
+			distance.getMinuteCount(),
 			0,
-		);
-	}
-}
-
-/**
- * tyme4ts takes the provider only from a static field, read by the constructor.
- * Restoring it keeps this birth's clock out of every later use of tyme4ts.
- */
-function childLimitOf(birth: BirthInstant, gender: Gender): ChildLimit {
-	const shared = ChildLimit.provider;
-	ChildLimit.provider = new BirthClockChildLimitProvider(birth.onBirthClock);
-	try {
-		return ChildLimit.fromSolarTime(birth.onTermClock, gender);
-	} finally {
-		ChildLimit.provider = shared;
-	}
+		)
+		.getEndTime();
 }
 
 export function buildDayun(
@@ -91,7 +69,10 @@ export function buildDayun(
 	dayMaster: HeavenStem,
 	currentYear: number = new Date().getFullYear(),
 ): Dayun {
-	const childLimit = childLimitOf(birth, gender);
+	const childLimit = ChildLimit.fromSolarTime(birth.onTermClock, gender);
+	const onset = onsetAtBirthplace(birth.onBirthClock, childLimit);
+	const firstYear = onset.getYear();
+	const firstAge = firstYear - birth.onBirthClock.getYear() + 1;
 	const 大运: DayunEntry[] = [];
 
 	let fortune = childLimit.getStartDecadeFortune();
@@ -99,12 +80,13 @@ export function buildDayun(
 		const cycle = fortune.getSixtyCycle();
 		const stem = cycle.getHeavenStem();
 		const branch = cycle.getEarthBranch();
-		const startYear = fortune.getStartSixtyCycleYear().getYear();
-		const endYear = fortune.getEndSixtyCycleYear().getYear();
+		const startAge = firstAge + index * YEARS_PER_DECADE;
+		const startYear = firstYear + index * YEARS_PER_DECADE;
+		const endYear = startYear + YEARS_PER_DECADE - 1;
 
 		大运.push({
-			起始年龄: fortune.getStartAge(),
-			结束年龄: fortune.getEndAge(),
+			起始年龄: startAge,
+			结束年龄: startAge + YEARS_PER_DECADE - 1,
 			起始年份: startYear,
 			结束年份: endYear,
 			干支: cycle.toString(),
@@ -123,7 +105,6 @@ export function buildDayun(
 		fortune = fortune.next(1);
 	}
 
-	const onset = childLimit.getEndTime();
 	return {
 		起运: `${childLimit.getYearCount()}年${childLimit.getMonthCount()}月${childLimit.getDayCount()}日起运`,
 		起运日期: `${onset.getYear()}-${onset.getMonth()}-${onset.getDay()}`,
