@@ -8,7 +8,7 @@ export const toolDescriptionLines: readonly string[] = [
 	"",
 	"`八字.节气歧义` (only field with no counterpart in `getBaziChart`):",
 	"- `null` on ordinary days. Non-null on the ~1.6% of dates that carry a 節.",
-	"- `节气` is the term name, `时刻` its exact local moment (`YYYY-MM-DDTHH:MM:SS`), `影响` lists which pillars actually differ across it.",
+	"- `节气` is the term name, `时刻` its exact moment on the UTC+8 clock (`YYYY-MM-DDTHH:MM:SS`; convert it for births elsewhere), `影响` lists which pillars actually differ across it.",
 	"- `此刻之前` holds the 年柱/月柱 for a birth earlier that day; `此刻之后` holds them for a birth at or after the moment. `此刻之后` is what the rest of the response uses.",
 	"- If the caller can narrow the birth time to one side of `时刻`, prefer the matching branch and say so; otherwise present both.",
 	"",

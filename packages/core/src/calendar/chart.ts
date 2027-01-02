@@ -1,7 +1,8 @@
-import { Gender, type SixtyCycle, SolarDay, SolarTime } from "tyme4ts";
+import { EightChar, Gender, type SixtyCycle, SolarDay } from "tyme4ts";
 import { findGanRelations, findZhiRelations } from "../lib/relations.js";
 import { calcShenshaForPillars, type ShenshaResult } from "../lib/shensha.js";
 import type { ClockDateTime } from "../lib/solarTime.js";
+import { birthInstantOf, solarTimeOf } from "./birthInstant.js";
 import { buildDayun, type DayunEntry } from "./dayun.js";
 import { buildPillar, dayMasterStarOf, mainStarOf, type Pillar, voidBranchesOf } from "./pillar.js";
 import { applySect, DEFAULT_SECT, type Sect } from "./sect.js";
@@ -9,7 +10,11 @@ import { midpointOfPillarWindow, type TermAmbiguity, termAmbiguityOf } from "./t
 import { calcWuxingScore, type WuxingScore } from "./wuxing.js";
 
 export interface BaziChartInput {
-	/** The true-solar-corrected civil datetime, or the raw clock time when correction is off. */
+	/** The reading of the birth clock. Places 年柱, 月柱 and 起运 against the solar terms. */
+	clockDt: ClockDateTime;
+	/** The meridian (°E) that clock runs on. Left out, the clock is taken to be UTC+8. */
+	standardMeridian?: number;
+	/** `clockDt` corrected to true solar time, or unchanged. Decides 日柱 and 时柱. */
 	solarDt: ClockDateTime;
 	/** 0 = 女, 1 = 男 */
 	gender: 0 | 1;
@@ -127,20 +132,23 @@ function ganZhiRelations(ordered: readonly SixtyCycle[]): { 天干: string[]; �
 }
 
 export function buildBaziChart(input: BaziChartInput): BaziChart {
-	const { solarDt, gender, sect = DEFAULT_SECT } = input;
+	const { clockDt, standardMeridian, solarDt, gender, sect = DEFAULT_SECT } = input;
 
 	applySect(sect);
 
-	const solarTime = SolarTime.fromYmdHms(
-		solarDt.year,
-		solarDt.month,
-		solarDt.day,
-		solarDt.hour,
-		solarDt.minute,
-		solarDt.second ?? 0,
-	);
+	const birth = birthInstantOf(clockDt, standardMeridian);
+	const termChar = birth.onTermClock.getLunarHour().getEightChar();
+
+	const solarTime = solarTimeOf(solarDt);
 	const lunarHour = solarTime.getLunarHour();
-	const eightChar = lunarHour.getEightChar();
+	const solarChar = lunarHour.getEightChar();
+
+	const eightChar = new EightChar(
+		termChar.getYear(),
+		termChar.getMonth(),
+		solarChar.getDay(),
+		solarChar.getHour(),
+	);
 
 	const cycles = {
 		年柱: eightChar.getYear(),
@@ -152,7 +160,7 @@ export function buildBaziChart(input: BaziChartInput): BaziChart {
 
 	const shensha = calcShensha(cycles, gender);
 	const ordered = PILLAR_KEYS.map((key) => cycles[key]);
-	const dayun = buildDayun(solarTime, gender === 1 ? Gender.MAN : Gender.WOMAN, dayMaster);
+	const dayun = buildDayun(birth, gender === 1 ? Gender.MAN : Gender.WOMAN, dayMaster);
 
 	return {
 		四柱: ordered.map((cycle) => cycle.toString()).join(" "),
@@ -203,8 +211,9 @@ export function buildThreePillarChart(input: ThreePillarChartInput): ThreePillar
 
 	const shensha = calcShensha(cycles, gender);
 	const ordered = THREE_PILLAR_KEYS.map((key) => cycles[key]);
+	const midpoint = midpointOfPillarWindow(solarDay);
 	const dayun = buildDayun(
-		midpointOfPillarWindow(solarDay),
+		{ onBirthClock: midpoint, onTermClock: midpoint },
 		gender === 1 ? Gender.MAN : Gender.WOMAN,
 		dayMaster,
 	);

@@ -1,0 +1,33 @@
+import { SolarTime } from "tyme4ts";
+import type { ClockDateTime } from "../lib/solarTime.js";
+
+/** tyme4ts states every solar term as a reading of the UTC+8 clock. */
+const TERM_CLOCK_MERIDIAN = 120;
+
+const SECONDS_PER_DEGREE = 240;
+
+/**
+ * One moment read from two clocks. A solar term happens at a single instant
+ * everywhere, so a birth can only be placed before or after it once both are on
+ * the same clock. True solar time is not that clock: it belongs to 日柱 and 时柱.
+ */
+export interface BirthInstant {
+	onBirthClock: SolarTime;
+	onTermClock: SolarTime;
+}
+
+export function solarTimeOf(dt: ClockDateTime): SolarTime {
+	return SolarTime.fromYmdHms(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second ?? 0);
+}
+
+/** A birth clock nobody specified is taken to be the term clock itself. */
+export function birthInstantOf(
+	clockDt: ClockDateTime,
+	standardMeridian: number = TERM_CLOCK_MERIDIAN,
+): BirthInstant {
+	const onBirthClock = solarTimeOf(clockDt);
+	const secondsBehindTermClock = Math.round(
+		(TERM_CLOCK_MERIDIAN - standardMeridian) * SECONDS_PER_DEGREE,
+	);
+	return { onBirthClock, onTermClock: onBirthClock.next(secondsBehindTermClock) };
+}

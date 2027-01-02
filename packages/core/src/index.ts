@@ -39,6 +39,7 @@ export {
 	calcSolarTimeInfo,
 	equationOfTime,
 	hourToShichenIndex,
+	resolveStandardMeridian,
 	SHICHEN_NAMES,
 	type SolarTimeInfo,
 	trueSolarTime,

@@ -59,6 +59,20 @@ function cityStandardMeridian(city: string | undefined): number | undefined {
 }
 
 /**
+ * The meridian of the clock a birth time was read from: the caller's, else the
+ * named city's, else a guess from the longitude. Undefined when none is known.
+ */
+export function resolveStandardMeridian(opts: {
+  city?: string;
+  lon?: number;
+  standardMeridian?: number;
+}): number | undefined {
+  const known = opts.standardMeridian ?? cityStandardMeridian(opts.city);
+  if (known !== undefined) return known;
+  return opts.lon === undefined ? undefined : nearestHourMeridian(opts.lon);
+}
+
+/**
  * 钟表时间 → 真太阳时。
  * standardMeridian 未指定时按经度四舍五入到 15° 倍数。
  */
@@ -121,7 +135,7 @@ export function calcSolarTimeInfo(
 ): SolarTimeInfo {
   let lat = opts.lat;
   let lon = opts.lon;
-  const sm = opts.standardMeridian ?? cityStandardMeridian(opts.city);
+  const sm = resolveStandardMeridian(opts);
   if (lat === undefined || lon === undefined) {
     if (!opts.city) {
       throw new Error('calcSolarTimeInfo requires either city or {lat, lon}');

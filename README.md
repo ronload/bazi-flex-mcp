@@ -84,13 +84,20 @@ Computes a full Bazi chart from a complete birth time.
 
 #### Which clock the birth time was read from
 
-True-solar-time correction needs the UTC offset of the birth clock, not just the longitude. It is resolved in this order:
+The UTC offset of the birth clock decides two things: how far true solar time is from the clock reading, and which side of a solar term the birth falls on. It is resolved in this order:
 
 1. `utcOffset`, when given. Include daylight saving if it was in force at birth; it is not detected automatically.
 2. The present-day standard offset of `city`, when the city is in the built-in table. This holds even if coordinates are passed as well.
 3. For bare coordinates, the longitude rounded to the nearest 15°. This is a guess. It is an hour or more off in western China, so pass `utcOffset` whenever you pass coordinates.
+4. With none of these, UTC+8.
 
 Offsets that changed over the years are not tracked. Singapore and Malaysia ran on UTC+7:30 before 1982, so births there need `utcOffset: 7.5`.
+
+#### Which time decides which pillar
+
+- 年柱, 月柱 and 起运 follow the actual instant of birth. A solar term happens at one moment worldwide, so it is compared with the birth on the same clock. 立春 2000 fell at 20:40 in Beijing and 07:40 in New York.
+- 日柱 and 时柱 follow true solar time when a location is given, otherwise the clock reading.
+- 起运日期 and the 大运 years are dates at the birthplace.
 
 ### Output shape (post-processing on top of the calculation core)
 
@@ -189,7 +196,7 @@ Rather than hide the choice, `八字.节气歧义` reports both candidates:
 ```jsonc
 "节气歧义": {
   "节气": "立春",
-  "时刻": "2000-02-04T20:40:24",
+  "时刻": "2000-02-04T20:40:24", // UTC+8
   "影响": ["年柱", "月柱"],
   "此刻之前": { "年柱": "己卯", "月柱": "丁丑" },
   "此刻之后": { "年柱": "庚辰", "月柱": "戊寅" }

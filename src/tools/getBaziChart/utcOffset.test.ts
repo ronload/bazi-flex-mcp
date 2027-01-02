@@ -51,11 +51,12 @@ describe("getBaziChart utcOffset", () => {
 		expect(chart.八字.四柱).toBe("乙亥 壬午 丁丑 癸卯");
 	});
 
-	test("has no effect without a location", async () => {
-		const { longitude, latitude, ...withoutLocation } = KASHGAR;
-		const chart = await chartOf({ ...withoutLocation, utcOffset: 8 });
-		expect(chart.真太阳时).toBeUndefined();
-		expect(chart).toEqual(await chartOf(withoutLocation));
+	test("places the birth against 立春 even without a location", async () => {
+		const evening = { year: 2000, month: 2, day: 4, hour: 20, gender: 1 };
+		const newYork = await chartOf({ ...evening, utcOffset: -5 });
+		expect(newYork.真太阳时).toBeUndefined();
+		expect(newYork.八字.四柱).toBe("庚辰 戊寅 壬辰 庚戌");
+		expect((await chartOf(evening)).八字.四柱).toBe("己卯 丁丑 壬辰 庚戌");
 	});
 
 	test("rejects an offset no clock has ever used", async () => {

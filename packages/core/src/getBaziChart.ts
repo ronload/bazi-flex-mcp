@@ -1,7 +1,12 @@
 import { type BaziChart, buildBaziChart } from "./calendar/chart.js";
 import type { Sect } from "./calendar/sect.js";
 import { formatMinutePrecision } from "./lib/datetime.js";
-import { type ClockDateTime, calcSolarTimeInfo, type SolarTimeInfo } from "./lib/solarTime.js";
+import {
+	type ClockDateTime,
+	calcSolarTimeInfo,
+	resolveStandardMeridian,
+	type SolarTimeInfo,
+} from "./lib/solarTime.js";
 
 export interface GetBaziChartInput {
 	year: number;
@@ -23,6 +28,7 @@ export interface GetBaziChartInput {
 	 * its UTC offset × 15. Defaults to the named city's, and for bare coordinates
 	 * to the nearest multiple of 15°, which is wrong wherever a clock does not
 	 * follow its longitude: western China, Singapore, Korea, western Europe.
+	 * Without any location the clock is taken to be UTC+8.
 	 */
 	standardMeridian?: number;
 	sect?: Sect;
@@ -110,6 +116,12 @@ export function getBaziChart(input: GetBaziChartInput): GetBaziChartOutput {
 					},
 				}
 			: {}),
-		八字: buildBaziChart({ solarDt, gender, sect }),
+		八字: buildBaziChart({
+			clockDt,
+			standardMeridian: resolveStandardMeridian({ city, lon, standardMeridian }),
+			solarDt,
+			gender,
+			sect,
+		}),
 	};
 }

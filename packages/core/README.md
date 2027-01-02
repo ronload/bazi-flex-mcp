@@ -51,6 +51,14 @@ below.
   minutes. They now carry an explicit meridian, and naming a city keeps that
   meridian even when coordinates are passed too, where upstream ignored it.
   `test/standardMeridian.test.ts` checks every city against its IANA offset.
+- **Solar terms as instants.** Upstream compared true solar time at the
+  birthplace with solar terms stated on the UTC+8 clock. 年柱, 月柱 and 起运 now
+  come from the birth instant converted to that clock, while 日柱 and 时柱 stay
+  on true solar time. Births with neither a location nor a meridian are
+  unaffected. `test/birthInstant.test.ts` checks that one instant gives one
+  answer in every city.
+- **Impossible dates.** Upstream rolled 2000-02-30 over to March 1 when a city
+  was given and threw otherwise. Both now throw.
 
 ## Entry points
 

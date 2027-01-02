@@ -1,5 +1,14 @@
-import { ChildLimit, type Gender, type HeavenStem, type SolarTime } from "tyme4ts";
+import {
+	ChildLimit,
+	type ChildLimitInfo,
+	DefaultChildLimitProvider,
+	type Gender,
+	type HeavenStem,
+	type SolarTerm,
+	type SolarTime,
+} from "tyme4ts";
 import { findGanRelations } from "../lib/relations.js";
+import type { BirthInstant } from "./birthInstant.js";
 import { hiddenTenStarsOf, mainStarOf, voidBranchString } from "./pillar.js";
 
 const DECADE_FORTUNE_COUNT = 9;
@@ -36,13 +45,53 @@ function dayMasterRelation(dayMaster: HeavenStem, fortuneStem: HeavenStem): stri
 	return findGanRelations([me, other], true, ["日主", "大运"]).join(",");
 }
 
+/**
+ * The distance to the 節 has to be measured on the term clock, but 起运日期, 虚岁
+ * and the decade years are dates at the birthplace, so they count from there.
+ */
+class BirthClockChildLimitProvider extends DefaultChildLimitProvider {
+	private readonly onBirthClock: SolarTime;
+
+	constructor(onBirthClock: SolarTime) {
+		super();
+		this.onBirthClock = onBirthClock;
+	}
+
+	override getInfo(onTermClock: SolarTime, term: SolarTerm): ChildLimitInfo {
+		const limit = super.getInfo(onTermClock, term);
+		return this.next(
+			this.onBirthClock,
+			limit.getYearCount(),
+			limit.getMonthCount(),
+			limit.getDayCount(),
+			limit.getHourCount(),
+			limit.getMinuteCount(),
+			0,
+		);
+	}
+}
+
+/**
+ * tyme4ts takes the provider only from a static field, read by the constructor.
+ * Restoring it keeps this birth's clock out of every later use of tyme4ts.
+ */
+function childLimitOf(birth: BirthInstant, gender: Gender): ChildLimit {
+	const shared = ChildLimit.provider;
+	ChildLimit.provider = new BirthClockChildLimitProvider(birth.onBirthClock);
+	try {
+		return ChildLimit.fromSolarTime(birth.onTermClock, gender);
+	} finally {
+		ChildLimit.provider = shared;
+	}
+}
+
 export function buildDayun(
-	solarTime: SolarTime,
+	birth: BirthInstant,
 	gender: Gender,
 	dayMaster: HeavenStem,
 	currentYear: number = new Date().getFullYear(),
 ): Dayun {
-	const childLimit = ChildLimit.fromSolarTime(solarTime, gender);
+	const childLimit = childLimitOf(birth, gender);
 	const 大运: DayunEntry[] = [];
 
 	let fortune = childLimit.getStartDecadeFortune();

@@ -40,10 +40,8 @@ function* sweepDays(step = 1): Generator<{ year: number; month: number; day: num
 }
 
 function fullChartAtNoon(date: { year: number; month: number; day: number }) {
-	return buildBaziChart({
-		solarDt: { ...date, hour: 12, minute: 0, second: 0 },
-		gender: 1,
-	});
+	const noon = { ...date, hour: 12, minute: 0, second: 0 };
+	return buildBaziChart({ clockDt: noon, solarDt: noon, gender: 1 });
 }
 
 describe("three-pillar chart", () => {
@@ -157,8 +155,10 @@ describe("节气歧义", () => {
 				if (ambiguity === null) continue;
 
 				const chart = getThreePillarChart({ ...date, gender: 1 }).八字;
+				const startOfDay = { ...date, hour: 0, minute: 0, second: 0 };
 				const midnight = buildBaziChart({
-					solarDt: { ...date, hour: 0, minute: 0, second: 0 },
+					clockDt: startOfDay,
+					solarDt: startOfDay,
 					gender: 1,
 				});
 				const label = `${date.year}-${date.month}-${date.day}`;
