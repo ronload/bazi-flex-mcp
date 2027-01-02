@@ -1,21 +1,21 @@
 {
-	"corpusVersion": 1,
+	"corpusVersion": 2,
 	"frozenInstant": "2026-06-15T12:00:00.000Z",
 	"surfaces": {
 		"core": {
 			"cases": 4914,
 			"deduped": 45,
-			"aggregate": "e6dd4c53b61a87fb"
+			"aggregate": "74c23b227cf947aa"
 		},
 		"toolFull": {
 			"cases": 4811,
 			"deduped": 148,
-			"aggregate": "44e2097ee6d24aa4"
+			"aggregate": "478f8ae61a23a968"
 		},
 		"toolPartial": {
 			"cases": 3030,
 			"deduped": 1929,
-			"aggregate": "cc0c7a54ea311b35"
+			"aggregate": "aa49857d21b3f3a6"
 		}
 	}
 }

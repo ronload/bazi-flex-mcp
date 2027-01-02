@@ -13,7 +13,7 @@ import { ALL_CITY_NAMES, CANONICAL_CITIES, MERIDIAN_OVERRIDE_CITIES } from "./ci
 import { mulberry32 } from "./prng.js";
 
 /** Recorded in the manifest so a stale baseline reads as "different corpus", not "regression". */
-export const CORPUS_VERSION = 1;
+export const CORPUS_VERSION = 2;
 
 /** The full upstream input space, including the fields the MCP schema does not expose. */
 export interface CoreInput {
@@ -124,6 +124,13 @@ const REFERENCE_DATES = [
 	"2026-12-31",
 ] as const;
 
+/**
+ * Governments keep changing clocks, so what a city shows in a future year depends
+ * on the time zone data of whoever runs this. Such a case is moved a century back.
+ */
+const LAST_YEAR_WITH_SETTLED_CLOCKS = 2025;
+const CENTURY = 100;
+
 const RANDOM_CASES = 2000;
 const RANDOM_SEED = 0x5eed_1a02;
 
@@ -155,6 +162,7 @@ function randomLayer(): OracleCase[] {
 		if (mode === 0) {
 			core.city = rng.chance(0.2) ? rng.pick(MERIDIAN_OVERRIDE_CITIES) : rng.pick(ALL_CITY_NAMES);
 			core.useTrueSolarTime = rng.chance(0.85);
+			if (year > LAST_YEAR_WITH_SETTLED_CLOCKS) core.year = year - CENTURY;
 		} else if (mode === 1) {
 			core.longitude = Math.round((rng.next() * 360 - 180) * 10000) / 10000;
 			core.latitude = Math.round((rng.next() * 140 - 70) * 10000) / 10000;
