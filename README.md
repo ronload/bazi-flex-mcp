@@ -92,7 +92,7 @@ The UTC offset of the birth clock decides two things: how far true solar time is
 3. For bare coordinates, the longitude rounded to the nearest 15°. This is a guess. It is an hour or more off in western China, so pass `utcOffset` whenever you pass coordinates.
 4. With none of these, UTC+8.
 
-Offsets that changed over the years are not tracked. Singapore and Malaysia ran on UTC+7:30 before 1982, so births there need `utcOffset: 7.5`.
+Offsets that changed over the years are not tracked. Singapore and Malaysia ran on UTC+7:30 before 1982, so births there need `utcOffset: 7.5`. China kept summer time every year from 1986 to 1991, so a July 1988 birth there needs `utcOffset: 9`.
 
 #### Which time decides which pillar
 
@@ -101,6 +101,20 @@ Offsets that changed over the years are not tracked. Singapore and Malaysia ran 
 - 起运日期 and the 大运 years are dates at the birthplace.
 
 Schools differ on when the day pillar moves on. The default is 23:00. With `dayBoundary: "00:00"`, a birth between 23:00 and midnight keeps the day pillar of its own date, while its hour pillar is still the 子时 that opens the next day. Births at any other time are unaffected, and assistants are told to leave it alone unless the user asks.
+
+#### Where this server stands on contested rules
+
+Calculators disagree because schools do. These are the five questions measured by the [BaZi Calculator Convention Audit](https://jadealmanac.com/bazi-calculator/conventions) from Jade Almanac (CC0), and the answers here:
+
+| Question                               | Here                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| When does the year pillar turn?        | at 立春, not Chinese New Year                                                    |
+| When does the day pillar move on?      | at 23:00, or at midnight with `dayBoundary: "00:00"`                             |
+| Whose stem does a 23:00-24:00 子时 use? | the next day's, under either setting                                             |
+| Is true solar time applied?            | yes when a location is given, including the equation of time                     |
+| Is daylight saving taken off?          | only when `utcOffset` includes it; it is not detected                            |
+
+The audit records what eight calculators returned for 13 births that sit on these rules. `packages/core/test/conventionProbes.test.ts` runs all 13. Under matching settings the pillars equal those of `tyme4ts`, `lunar-javascript` and feng-shui-institute.org on every one.
 
 ### Output shape (post-processing on top of the calculation core)
 
@@ -193,7 +207,7 @@ The chart is built natively from three pillars. No placeholder hour is invented,
 
 ### 节气歧义
 
-年柱 and 月柱 use day-granular attribution: the whole calendar day on which a 節 falls belongs to the new month, and 立春 day to the new 干支年. That is a convention, not a fact, and on the ~1.6% of dates that carry a 節 the true answer depends on an hour nobody supplied.
+年柱 and 月柱 use day-granular attribution: the whole calendar day on which a 節 falls belongs to the new month, and 立春 day to the new 干支年. That is a convention, not a fact, and on the 3.3% of dates that carry a 節 the true answer depends on an hour nobody supplied.
 
 Rather than hide the choice, `八字.节气歧义` reports both candidates:
 
@@ -294,6 +308,7 @@ Wrangler will create the DNS record and provision the certificate automatically.
 
 - [`shunshi-bazi-core`](https://github.com/shunshi-ai/bazi-reader-mcp) — the 神煞, 刑冲合会, city and true-solar-time modules in `packages/core/src/lib` are vendored from it under MIT. See [`packages/core/README.md`](./packages/core/README.md) for provenance.
 - [`cantian-ai/bazi-mcp`](https://github.com/cantian-ai/bazi-mcp) — prior art in the Bazi MCP space
+- [Jade Almanac](https://jadealmanac.com/bazi-calculator/conventions): the BaZi Calculator Convention Audit v1.2.1 (CC0), whose 13 probes are part of the test suite
 
 ## License
 

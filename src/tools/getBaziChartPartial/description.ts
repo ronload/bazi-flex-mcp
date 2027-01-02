@@ -8,7 +8,7 @@ export const toolDescriptionLines: readonly string[] = [
 	"- When the birth date is itself a 節 day the answer is genuinely undetermined, and `八字.节气歧义` reports both candidates instead of hiding the choice. See below.",
 	"",
 	"`八字.节气歧义` (no counterpart in `getBaziChart`):",
-	"- `null` on ordinary days. Non-null on the ~1.6% of dates that carry a 節.",
+	"- `null` on ordinary days. Non-null on the 3.3% of dates that carry a 節.",
 	"- `节气` is the term name, `时刻` its exact moment on the birthplace clock (`YYYY-MM-DDTHH:MM:SS`, at `utcOffset`, or UTC+8 when that was not given), `影响` lists which pillars actually differ across it.",
 	"- `此刻之前` holds the 年柱/月柱 for a birth earlier that day; `此刻之后` holds them for a birth at or after the moment. `此刻之后` is what the rest of the response uses.",
 	"- If the caller can narrow the birth time to one side of `时刻`, prefer the matching branch and say so; otherwise present both.",
