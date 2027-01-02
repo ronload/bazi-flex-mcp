@@ -31,6 +31,13 @@ describe("getBaziChart utcOffset", () => {
 		expect(chart.八字.四柱).toBe("乙亥 壬午 丁丑 癸卯");
 	});
 
+	test("keeps a birth in Tonga on its own day, though its clock is across the date line", async () => {
+		const tonga = { ...KASHGAR, hour: 12, minute: 0, longitude: -175.2, latitude: -21.1 };
+		const chart = await chartOf({ ...tonga, utcOffset: 13 });
+		expect(chart.真太阳时?.修正分钟).toBeCloseTo(-41, 0);
+		expect(chart.八字.四柱).toBe("乙亥 壬午 丁丑 丙午");
+	});
+
 	test("places the birth against 立春 even without a location", async () => {
 		const evening = { year: 2000, month: 2, day: 4, hour: 20, gender: 1 };
 		const newYork = await chartOf({ ...evening, utcOffset: -5 });

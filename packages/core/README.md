@@ -51,6 +51,10 @@ below.
   minutes. They now carry an explicit meridian, and naming a city keeps that
   meridian even when coordinates are passed too, where upstream ignored it.
   `test/standardMeridian.test.ts` checks every city against its IANA offset.
+- **The date line.** Upstream subtracted the meridian from the longitude as is,
+  so a place whose clock belongs to the other side of the date line (Tonga,
+  Samoa, Kiribati) came out a whole day off. The difference is now taken the
+  short way round. `test/standardMeridian.test.ts` covers both directions.
 - **Solar terms as instants.** Upstream compared true solar time at the
   birthplace with solar terms stated on the UTC+8 clock. 年柱, 月柱 and 起运 now
   come from the birth instant converted to that clock, while 日柱 and 时柱 stay

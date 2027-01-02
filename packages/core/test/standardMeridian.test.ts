@@ -90,3 +90,32 @@ describe("standard meridian", () => {
 		expect(before1982.correctionMinutes - today.correctionMinutes).toBeCloseTo(30, 1);
 	});
 });
+
+describe("across the date line", () => {
+	/** Solar noon differs from clock noon by 4 minutes per degree, going the short way round. */
+	const PLACES = [
+		{ place: "Tonga", lat: -21.1, lon: -175.2, utcOffset: 13, minutes: -40.8 },
+		{ place: "Samoa", lat: -13.8, lon: -171.8, utcOffset: 13, minutes: -27.2 },
+		{ place: "Kiritimati", lat: 1.9, lon: -157.4, utcOffset: 14, minutes: -29.6 },
+		{ place: "eastern Fiji", lat: -16.8, lon: -179.9, utcOffset: 12, minutes: 0.4 },
+		{ place: "western Aleutians", lat: 52.9, lon: 173, utcOffset: -10, minutes: -148 },
+	] as const;
+
+	/** The equation of time in the middle of June. */
+	const EQUATION_OF_TIME_TOLERANCE = 1;
+
+	test("a birth keeps its own day when the clock and the longitude are on different sides", () => {
+		for (const { place, lat, lon, utcOffset, minutes } of PLACES) {
+			const chart = getBaziChart({
+				...NOON,
+				gender: 1,
+				latitude: lat,
+				longitude: lon,
+				standardMeridian: utcOffset * DEGREES_PER_HOUR,
+			});
+			const error = Math.abs((chart.真太阳时?.修正分钟 ?? Number.NaN) - minutes);
+			expect([place, error < EQUATION_OF_TIME_TOLERANCE]).toEqual([place, true]);
+			expect([place, chart.八字.柱位详细.日柱.干支]).toEqual([place, "丁丑"]);
+		}
+	});
+});

@@ -49,6 +49,15 @@ function nearestHourMeridian(longitude: number): number {
 }
 
 /**
+ * Measured the short way round. Tonga is at 175.2°W but keeps UTC+13, the clock
+ * of 195°E: that is 9.8° apart, not 370.2° and a whole day.
+ */
+function degreesEastOf(meridian: number, longitude: number): number {
+  const degrees = longitude - meridian;
+  return degrees - 360 * Math.round(degrees / 360);
+}
+
+/**
  * The meridian of the clock a city runs on. Kept separate from the coordinates,
  * because a caller may name the city and still pass a more precise position.
  */
@@ -83,7 +92,7 @@ export function trueSolarTime(
 ): ClockDateTime {
   const sm = standardMeridian ?? nearestHourMeridian(longitude);
   const doy = dayOfYear(dt.year, dt.month, dt.day);
-  const lngCorrection = (longitude - sm) * 4; // 每 1° = 4 分钟
+  const lngCorrection = degreesEastOf(sm, longitude) * 4; // 每 1° = 4 分钟
   const eot = equationOfTime(doy);
   const offsetMinutes = lngCorrection + eot;
 
