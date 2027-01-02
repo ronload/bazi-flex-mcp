@@ -8,20 +8,21 @@
  * and Japanese kanji / Korean Hangul forms that differ from the canonical key
  * are registered as aliases so users can pass either form.
  *
- * The optional 3rd element is the clock-timezone standard meridian (in °E)
- * and is ONLY specified for cities where `Math.round(longitude/15)*15` gives
- * the wrong answer. The vast majority of cities don't need it:
- *   - 🇨🇳 Chinese cities: longitude rounds to 120° = CST ✓
- *   - 🇯🇵 Japanese cities: longitude rounds to 135° = JST ✓
- *   - 🇺🇸 US cities: rounds to -75/-90/-105/-120 = EST/CST/MST/PST ✓
- *   - 🇬🇧 London: rounds to 0° = GMT ✓
- * The exceptions (listed explicitly below) are:
- *   - 🇰🇷 most of Korea: longitude 126-128°, rounds to 120°, but KST = 135°
+ * The optional 3rd element is the clock-timezone standard meridian (in °E).
+ * It is REQUIRED for every city where `Math.round(longitude/15)*15` gives the
+ * wrong answer, because a wrong meridian shifts clock-time → solar-time
+ * correction by 30-120 min and therefore the hour pillar:
+ *   - China west of 112.5°E rounds to 105° or 90°, and 鸡西 to 135°, but the
+ *     whole country runs on CST = 120°
+ *   - Singapore and Malaysia round to 105°, but their clocks are on 120°
+ *     (since 1982; earlier births need an explicit meridian of 112.5°)
+ *   - Myanmar is UTC+6:30 = 97.5°, which rounding can never produce
+ *   - most of Korea rounds to 120°, but KST = 135°
  *     (busan 129° and daegu 128.6° happen to round to 135° by luck)
- *   - 🇫🇷 Paris: longitude 2.35°, rounds to 0°, but CET = 15°
+ *   - Paris: longitude 2.35°, rounds to 0°, but CET = 15°
  *     (Frankfurt 8.68° rounds to 15° correctly by luck)
- * Without this override, clock-time → solar-time correction is off by ~60 min
- * for these cities, which shifts the 时辰 (and therefore the hour pillar).
+ * `test/standardMeridian.test.ts` lists the official offset of every city here,
+ * so adding a city without checking its meridian fails.
  */
 
 const DEFAULT_CITY = '默认';
@@ -31,23 +32,23 @@ export const CITY_CACHE: Record<string, [number, number] | [number, number, numb
   北京: [39.9042, 116.4074], 上海: [31.2304, 121.4737],
   广州: [23.1291, 113.2644], 深圳: [22.5431, 114.0579],
   杭州: [30.2741, 120.1551], 南京: [32.0603, 118.7969],
-  成都: [30.5728, 104.0668], 重庆: [29.4316, 106.9123],
-  武汉: [30.5928, 114.3055], 西安: [34.3416, 108.9398],
+  成都: [30.5728, 104.0668, 120], 重庆: [29.4316, 106.9123, 120],
+  武汉: [30.5928, 114.3055], 西安: [34.3416, 108.9398, 120],
   天津: [39.3434, 117.3616], 苏州: [31.2990, 120.5853],
   长沙: [28.2282, 112.9388], 郑州: [34.7466, 113.6254],
   青岛: [36.0671, 120.3826], 大连: [38.9140, 121.6147],
   沈阳: [41.8057, 123.4315], 哈尔滨: [45.8038, 126.5350],
   长春: [43.8171, 125.3235], 济南: [36.6512, 117.1201],
   厦门: [24.4798, 118.0894], 福州: [26.0745, 119.2965],
-  昆明: [25.0389, 102.7183], 贵阳: [26.6470, 106.6302],
-  南宁: [22.8170, 108.3665], 海口: [20.0174, 110.3492],
+  昆明: [25.0389, 102.7183, 120], 贵阳: [26.6470, 106.6302, 120],
+  南宁: [22.8170, 108.3665, 120], 海口: [20.0174, 110.3492, 120],
   合肥: [31.8206, 117.2272], 太原: [37.8706, 112.5489],
-  石家庄: [38.0428, 114.5149], 兰州: [36.0611, 103.8343],
-  银川: [38.4872, 106.2309], 西宁: [36.6171, 101.7782],
-  拉萨: [29.6520, 91.1721], 乌鲁木齐: [43.8256, 87.6168],
-  呼和浩特: [40.8424, 111.7490], 南昌: [28.6820, 115.8579],
+  石家庄: [38.0428, 114.5149], 兰州: [36.0611, 103.8343, 120],
+  银川: [38.4872, 106.2309, 120], 西宁: [36.6171, 101.7782, 120],
+  拉萨: [29.6520, 91.1721, 120], 乌鲁木齐: [43.8256, 87.6168, 120],
+  呼和浩特: [40.8424, 111.7490, 120], 南昌: [28.6820, 115.8579],
   无锡: [31.4912, 120.3119], 宁波: [29.8683, 121.5440],
-  温州: [28.0006, 120.6722], 鸡西: [45.3000, 130.9696],
+  温州: [28.0006, 120.6722], 鸡西: [45.3000, 130.9696, 120],
 
   // ───────────────────────────── 🇭🇰🇲🇴🇹🇼 港澳台 ──────────────────────────
   香港: [22.3193, 114.1694], 澳门: [22.1987, 113.5439],
@@ -55,12 +56,12 @@ export const CITY_CACHE: Record<string, [number, number] | [number, number, numb
   台中: [24.1477, 120.6736],
 
   // ───────────────────────────── 🌏 东南亚 ───────────────────────────────
-  新加坡: [1.3521, 103.8198], 吉隆坡: [3.1390, 101.6869],
+  新加坡: [1.3521, 103.8198, 120], 吉隆坡: [3.1390, 101.6869, 120],
   曼谷: [13.7563, 100.5018], 雅加达: [-6.2088, 106.8456],
   胡志明市: [10.8231, 106.6297], 马尼拉: [14.5995, 120.9842],
-  金边: [11.5564, 104.9282], 仰光: [16.8661, 96.1951],
+  金边: [11.5564, 104.9282], 仰光: [16.8661, 96.1951, 97.5],
   河内: [21.0278, 105.8342], 清迈: [18.7061, 98.9817],
-  槟城: [5.4164, 100.3327], 巴厘岛: [-8.3405, 115.0920],
+  槟城: [5.4164, 100.3327, 120], 巴厘岛: [-8.3405, 115.0920],
 
   // ───────────────────────────── 🇯🇵 日本 ───────────────────────────────
   // Japanese 四柱推命 user base. Canonical keys are Simplified Chinese;
@@ -171,6 +172,16 @@ export const CITY_ALIASES: Record<string, string> = {
   倫敦: '伦敦', 法蘭克福: '法兰克福',
 };
 
+/** Exact key or alias lookup. Undefined for a city the cache does not hold. */
+export function findLocation(
+  city: string,
+): [number, number] | [number, number, number] | undefined {
+  const direct = CITY_CACHE[city];
+  if (direct) return direct;
+  const canonical = CITY_ALIASES[city];
+  return canonical === undefined ? undefined : CITY_CACHE[canonical];
+}
+
 /**
  * Returns [latitude, longitude, standardMeridian?] for the city.
  * The third element is only present for cities whose clock-time reference
@@ -180,13 +191,8 @@ export const CITY_ALIASES: Record<string, string> = {
 export function getLocation(
   city: string,
 ): [number, number] | [number, number, number] {
-  const direct = CITY_CACHE[city];
-  if (direct) return direct;
-  const canonical = CITY_ALIASES[city];
-  if (canonical) {
-    const viaAlias = CITY_CACHE[canonical];
-    if (viaAlias) return viaAlias;
-  }
+  const known = findLocation(city);
+  if (known) return known;
   const fallback = CITY_CACHE[DEFAULT_CITY];
   if (fallback && (!city || city.includes('默认') || city.includes('預設') || city.includes('默認'))) {
     return fallback;

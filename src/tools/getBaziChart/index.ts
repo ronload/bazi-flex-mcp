@@ -12,6 +12,12 @@ export { computeLiunian } from "./lib/liunian.js";
 export { computeTenGodStats } from "./lib/tenGodStats.js";
 export { inputShape } from "./schema.js";
 
+const DEGREES_PER_HOUR = 15;
+
+function standardMeridianOf(utcOffset: number | undefined): number | undefined {
+	return utcOffset === undefined ? undefined : utcOffset * DEGREES_PER_HOUR;
+}
+
 export function registerGetBaziChart(server: McpServer): void {
 	server.registerTool(
 		"getBaziChart",
@@ -20,9 +26,13 @@ export function registerGetBaziChart(server: McpServer): void {
 			description: toolDescriptionLines.join("\n"),
 			inputSchema: inputShape,
 		},
-		async (input) => {
+		async ({ utcOffset, ...input }) => {
 			const { coreInput, birth, req } = splitChartInput(input);
-			return jsonToolResult(enrichResult(getBaziChart(coreInput), birth, req));
+			const chart = getBaziChart({
+				...coreInput,
+				standardMeridian: standardMeridianOf(utcOffset),
+			});
+			return jsonToolResult(enrichResult(chart, birth, req));
 		},
 	);
 }

@@ -77,9 +77,20 @@ Computes a full Bazi chart from a complete birth time.
 | `city`          | string         | no       | enables true-solar-time correction                                                 |
 | `longitude`     | number (°E)    | no       |                                                                                    |
 | `latitude`      | number (°N)    | no       |                                                                                    |
+| `utcOffset`     | number (hours) | no       | offset of the clock the birth time was read from; see below                        |
 | `referenceDate` | `YYYY-MM-DD`   | no       | decides which decade-cycle is marked `当前`; defaults to today                      |
 | `liunianStart`  | int (year)     | no       | first Gregorian year for `八字.流年`; defaults to `referenceDate - 3`               |
 | `liunianEnd`    | int (year)     | no       | last Gregorian year for `八字.流年`; defaults to `referenceDate + 3`                |
+
+#### Which clock the birth time was read from
+
+True-solar-time correction needs the UTC offset of the birth clock, not just the longitude. It is resolved in this order:
+
+1. `utcOffset`, when given. Include daylight saving if it was in force at birth; it is not detected automatically.
+2. The present-day standard offset of `city`, when the city is in the built-in table. This holds even if coordinates are passed as well.
+3. For bare coordinates, the longitude rounded to the nearest 15°. This is a guess. It is an hour or more off in western China, so pass `utcOffset` whenever you pass coordinates.
+
+Offsets that changed over the years are not tracked. Singapore and Malaysia ran on UTC+7:30 before 1982, so births there need `utcOffset: 7.5`.
 
 ### Output shape (post-processing on top of the calculation core)
 

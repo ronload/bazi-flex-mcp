@@ -38,10 +38,19 @@ rather than the compiled `dist` legitimate.
 ## Parity
 
 Parity with the published upstream package was established by a sweep harness
-before the dependency was dropped, and the committed oracle baseline in
-`test/oracle` is what carries that proof forward: it was captured while the
-package was still installed, so an unmoved `core` aggregate still means the
-in-repo calculation agrees with it.
+before the dependency was dropped, and the oracle baseline in `test/oracle` was
+first captured while the package was still installed. The in-repo calculation
+therefore agrees with upstream everywhere except the deliberate divergences
+below.
+
+## Deliberate divergences from upstream
+
+- **Standard meridians.** Upstream assumed every Chinese city rounds to 120°E.
+  18 cities in the table did not resolve to the clock they run on (western
+  China, 鸡西, Singapore, Malaysia, Yangon), which put 真太阳时 off by 30 to 120
+  minutes. They now carry an explicit meridian, and naming a city keeps that
+  meridian even when coordinates are passed too, where upstream ignored it.
+  `test/standardMeridian.test.ts` checks every city against its IANA offset.
 
 ## Entry points
 

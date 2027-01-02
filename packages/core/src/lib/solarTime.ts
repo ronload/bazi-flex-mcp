@@ -3,7 +3,7 @@
  * Ported from shunshi/solar_time.py — identical formulas to guarantee parity.
  */
 
-import { getLocation } from './cityCache.js';
+import { findLocation, getLocation } from './cityCache.js';
 
 export const SHICHEN_NAMES = [
   '子时', '丑时', '寅时', '卯时', '辰时', '巳时',
@@ -44,6 +44,20 @@ export interface ClockDateTime {
   second?: number;
 }
 
+function nearestHourMeridian(longitude: number): number {
+  return Math.round(longitude / 15) * 15;
+}
+
+/**
+ * The meridian of the clock a city runs on. Kept separate from the coordinates,
+ * because a caller may name the city and still pass a more precise position.
+ */
+function cityStandardMeridian(city: string | undefined): number | undefined {
+  const location = city === undefined ? undefined : findLocation(city);
+  if (location === undefined) return undefined;
+  return location[2] ?? nearestHourMeridian(location[1]);
+}
+
 /**
  * 钟表时间 → 真太阳时。
  * standardMeridian 未指定时按经度四舍五入到 15° 倍数。
@@ -53,7 +67,7 @@ export function trueSolarTime(
   longitude: number,
   standardMeridian?: number,
 ): ClockDateTime {
-  const sm = standardMeridian ?? Math.round(longitude / 15) * 15.0;
+  const sm = standardMeridian ?? nearestHourMeridian(longitude);
   const doy = dayOfYear(dt.year, dt.month, dt.day);
   const lngCorrection = (longitude - sm) * 4; // 每 1° = 4 分钟
   const eot = equationOfTime(doy);
@@ -91,11 +105,10 @@ export interface SolarTimeInfo {
  * 至少提供 city 或 {lat, lon} 其一。
  *
  * `standardMeridian` (°E) — explicit override for the clock-time reference
- * meridian. Precedence: opts.standardMeridian > cityCache override > default
- * (Math.round(longitude/15)*15). Pass this when lat/lon are in a region where
- * the default rounding is wrong — e.g. Korea (KST=135° but most longitudes
- * round to 120°) or continental Europe west of 7.5°E (CET=15° but rounds
- * to 0°).
+ * meridian. Precedence: opts.standardMeridian > the named city's own meridian >
+ * Math.round(longitude/15)*15. The last one is a guess that only coordinates
+ * without a known city fall through to, and it is wrong wherever a country's
+ * clock does not follow its longitude (western China, Singapore, Korea).
  */
 export function calcSolarTimeInfo(
   dt: ClockDateTime,
@@ -108,7 +121,7 @@ export function calcSolarTimeInfo(
 ): SolarTimeInfo {
   let lat = opts.lat;
   let lon = opts.lon;
-  let sm = opts.standardMeridian;
+  const sm = opts.standardMeridian ?? cityStandardMeridian(opts.city);
   if (lat === undefined || lon === undefined) {
     if (!opts.city) {
       throw new Error('calcSolarTimeInfo requires either city or {lat, lon}');
@@ -116,8 +129,6 @@ export function calcSolarTimeInfo(
     const loc = getLocation(opts.city);
     lat = loc[0];
     lon = loc[1];
-    // cache-level meridian override only applies if caller didn't pass one
-    if (sm === undefined && loc.length === 3) sm = loc[2];
   }
   const clockDt: ClockDateTime = { ...dt, second: dt.second ?? 0 };
   const solarDt = trueSolarTime(clockDt, lon, sm);

@@ -1,0 +1,92 @@
+import { describe, expect, test } from "bun:test";
+import { getBaziChart } from "../src/getBaziChart.js";
+import { CITY_CACHE } from "../src/lib/cityCache.js";
+import { calcSolarTimeInfo } from "../src/lib/solarTime.js";
+
+const DEGREES_PER_HOUR = 15;
+
+const FALLBACK_KEY = "默认";
+
+const NOON = { year: 1995, month: 6, day: 15, hour: 12, minute: 0 };
+
+/**
+ * Present-day standard UTC offsets, taken from the IANA time zone database rather
+ * than derived from the coordinates, so the table is not graded by its own rule.
+ */
+const CITIES_BY_UTC_OFFSET: ReadonlyMap<number, readonly string[]> = new Map([
+	[-8, ["洛杉矶", "旧金山", "西雅图", "温哥华"]],
+	[-6, ["芝加哥", "休斯顿"]],
+	[-5, ["纽约", "波士顿", "华盛顿", "多伦多", "蒙特利尔"]],
+	[0, ["伦敦"]],
+	[1, ["巴黎", "法兰克福"]],
+	[6.5, ["仰光"]],
+	[7, ["曼谷", "清迈", "雅加达", "胡志明市", "河内", "金边"]],
+	[
+		8,
+		[
+			..."北京 上海 广州 深圳 杭州 南京 成都 重庆 武汉 西安 天津 苏州 长沙 郑州 青岛 大连".split(
+				" ",
+			),
+			..."沈阳 哈尔滨 长春 济南 厦门 福州 昆明 贵阳 南宁 海口 合肥 太原 石家庄 兰州".split(" "),
+			..."银川 西宁 拉萨 乌鲁木齐 呼和浩特 南昌 无锡 宁波 温州 鸡西".split(" "),
+			..."香港 澳门 台北 高雄 台中 新加坡 吉隆坡 槟城 马尼拉 巴厘岛".split(" "),
+		],
+	],
+	[
+		9,
+		[
+			..."东京 大阪 京都 横滨 名古屋 福冈 札幌 神户 仙台 广岛".split(" "),
+			..."首尔 釜山 仁川 大邱 光州 大田".split(" "),
+		],
+	],
+	[10, ["悉尼", "墨尔本", "布里斯班"]],
+]);
+
+function coordinatesOf(city: string): { lat: number; lon: number } {
+	const location = CITY_CACHE[city];
+	if (location === undefined) throw new Error(`not in the city table: ${city}`);
+	return { lat: location[0], lon: location[1] };
+}
+
+describe("standard meridian", () => {
+	test("every city in the table has a verified UTC offset", () => {
+		const verified = [...CITIES_BY_UTC_OFFSET.values()].flat().sort();
+		const listed = Object.keys(CITY_CACHE).filter((city) => city !== FALLBACK_KEY);
+		expect(verified).toEqual(listed.sort());
+	});
+
+	for (const [utcOffset, cities] of CITIES_BY_UTC_OFFSET) {
+		test(`UTC${utcOffset >= 0 ? "+" : ""}${utcOffset} cities are corrected from their own clock`, () => {
+			for (const city of cities) {
+				const expected = calcSolarTimeInfo(NOON, {
+					...coordinatesOf(city),
+					standardMeridian: utcOffset * DEGREES_PER_HOUR,
+				});
+				const actual = calcSolarTimeInfo(NOON, { city });
+				expect([city, actual.correctionMinutes]).toEqual([city, expected.correctionMinutes]);
+			}
+		});
+	}
+
+	test("成都 13:30 is 午时, because its clock runs an hour ahead of its sun", () => {
+		const chart = getBaziChart({ ...NOON, hour: 13, minute: 30, gender: 1, city: "成都" });
+		expect(chart.真太阳时?.真太阳时).toBe("1995-06-15 12:26");
+		expect(chart.八字.四柱).toBe("乙亥 壬午 丁丑 丙午");
+	});
+
+	test("naming the city keeps its clock when coordinates are passed as well", () => {
+		for (const city of ["成都", "成都市郊", "首爾"] as const) {
+			const known = city !== "成都市郊";
+			const { lat, lon } = coordinatesOf(city === "首爾" ? "首尔" : "成都");
+			const both = calcSolarTimeInfo(NOON, { city, lat, lon });
+			const coordinatesOnly = calcSolarTimeInfo(NOON, { lat, lon });
+			expect(both.correctionMinutes !== coordinatesOnly.correctionMinutes).toBe(known);
+		}
+	});
+
+	test("an explicit meridian wins over the city's present-day one", () => {
+		const today = calcSolarTimeInfo(NOON, { city: "新加坡" });
+		const before1982 = calcSolarTimeInfo(NOON, { city: "新加坡", standardMeridian: 112.5 });
+		expect(before1982.correctionMinutes - today.correctionMinutes).toBeCloseTo(30, 1);
+	});
+});
