@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { utcOffsetInput } from "../shared/utcOffset.js";
+import { timeZoneInput, utcOffsetInput } from "../shared/birthClock.js";
 import { DAY_BOUNDARIES } from "./lib/dayBoundary.js";
 
 export const inputShape = {
@@ -12,11 +12,16 @@ export const inputShape = {
 	city: z
 		.string()
 		.optional()
-		.describe("Birth city (Chinese name preferred); enables true-solar-time correction"),
+		.describe(
+			"Birth city (Chinese name preferred); enables true-solar-time correction and looks up what its clocks showed at the time, daylight saving included",
+		),
 	longitude: z.number().optional().describe("Birth longitude in degrees east"),
 	latitude: z.number().optional().describe("Birth latitude in degrees north"),
+	timeZone: timeZoneInput.describe(
+		"IANA time zone of the birthplace, e.g. 'Asia/Shanghai' for anywhere in China, 'Asia/Taipei', 'America/New_York'. Past offsets and daylight saving are looked up from it for the birth date, so give the birth time exactly as the clock showed it. ALWAYS pass it together with longitude/latitude: without it the offset is guessed from longitude, which is wrong for western China and many other places, and daylight saving is missed. Pass it as well when only the country or region is known. Not needed with a known `city`. Without `city`, coordinates or `timeZone` the clock is assumed to be UTC+8 with no daylight saving.",
+	),
 	utcOffset: utcOffsetInput.describe(
-		"UTC offset in hours of the clock the birth time was read from, e.g. 8 for anywhere in China (6 if a Xinjiang birth was recorded in local Urumqi time), 5.5 for India. Include daylight saving if it was in force at birth (New York in July: -4; China in the summers of 1986 to 1991: 9). ALWAYS pass it together with longitude/latitude: without a known `city` the offset is guessed from longitude, which is wrong for western China and many other places. With a known `city` it defaults to that city's present-day standard offset, so pass it only when the clock differed at birth, e.g. 7.5 for Singapore and Malaysia before 1982. Used for true-solar-time correction and for placing the birth against the solar terms, so it matters for births outside UTC+8 even when no location is given: without `city`, coordinates or `utcOffset` the clock is assumed to be UTC+8.",
+		"UTC offset in hours of the clock the birth time was read from. ONLY for a clock that was not on the official time of the place, e.g. 6 for a Xinjiang birth recorded in Xinjiang time, or to pick the other reading when `出生时钟.钟面异常` is 重复. It overrides `city` and `timeZone` and turns off the daylight saving lookup, so leave it out in every other case.",
 	),
 	dayBoundary: z
 		.enum(DAY_BOUNDARIES)

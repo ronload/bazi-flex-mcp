@@ -1,13 +1,16 @@
 import { z } from "zod";
-import { utcOffsetInput } from "../shared/utcOffset.js";
+import { timeZoneInput, utcOffsetInput } from "../shared/birthClock.js";
 
 export const inputShape = {
 	year: z.number().int().describe("Gregorian year of birth"),
 	month: z.number().int().min(1).max(12).describe("Gregorian month (1-12)"),
 	day: z.number().int().min(1).max(31).describe("Gregorian day of month"),
 	gender: z.union([z.literal(0), z.literal(1)]).describe("0 = female, 1 = male"),
+	timeZone: timeZoneInput.describe(
+		"IANA time zone of the birthplace, e.g. 'Asia/Shanghai' for anywhere in China, 'America/New_York'. Pass it whenever the birthplace is known, even roughly. Past offsets and daylight saving are looked up from it for the birth date. A solar term often falls on a different calendar date abroad than in China, so without it a birth near a 節 can get the wrong 年柱/月柱 with no `节气歧义` to warn about it. Left out, the clock is assumed to be UTC+8 with no daylight saving.",
+	),
 	utcOffset: utcOffsetInput.describe(
-		"UTC offset in hours of the clock at the birthplace on the birth date, including daylight saving if it was in force, e.g. -5 for New York in winter, -4 in summer, 9 for China in the summers of 1986 to 1991. Pass it whenever the birthplace is known to be outside UTC+8: a solar term often falls on a different calendar date there than in China, so without it a birth near a 節 can get the wrong 年柱/月柱 with no `节气歧义` to warn about it. Defaults to UTC+8.",
+		"UTC offset in hours of the clock at the birthplace. ONLY for a clock that was not on the official time of the place, e.g. 6 for a Xinjiang birth recorded in Xinjiang time. It overrides `timeZone` and turns off the daylight saving lookup, so leave it out in every other case.",
 	),
 	referenceDate: z
 		.string()

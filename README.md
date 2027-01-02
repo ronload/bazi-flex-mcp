@@ -77,7 +77,8 @@ Computes a full Bazi chart from a complete birth time.
 | `city`          | string         | no       | enables true-solar-time correction                                                 |
 | `longitude`     | number (°E)    | no       |                                                                                    |
 | `latitude`      | number (°N)    | no       |                                                                                    |
-| `utcOffset`     | number (hours) | no       | offset of the clock the birth time was read from; see below                        |
+| `timeZone`      | IANA name      | no       | time zone of the birthplace, for places `city` does not cover; see below           |
+| `utcOffset`     | number (hours) | no       | only for a clock that was not on the official time of the place; see below         |
 | `dayBoundary`   | `23:00`/`00:00` | no      | when the day pillar moves on; defaults to `23:00`                                  |
 | `referenceDate` | `YYYY-MM-DD`   | no       | decides which decade-cycle is marked `当前`; defaults to today                      |
 | `liunianStart`  | int (year)     | no       | first Gregorian year for `八字.流年`; defaults to `referenceDate - 3`               |
@@ -87,17 +88,29 @@ Computes a full Bazi chart from a complete birth time.
 
 The UTC offset of the birth clock decides two things: how far true solar time is from the clock reading, and which side of a solar term the birth falls on. It is resolved in this order:
 
-1. `utcOffset`, when given. Include daylight saving if it was in force at birth; it is not detected automatically.
-2. The present-day standard offset of `city`, when the city is in the built-in table. This holds even if coordinates are passed as well.
-3. For bare coordinates, the longitude rounded to the nearest 15°. This is a guess. It is an hour or more off in western China, so pass `utcOffset` whenever you pass coordinates.
-4. With none of these, UTC+8.
+1. `utcOffset`, when given. It turns off the lookup below, so use it only for a clock that was not on official time, such as a Xinjiang birth recorded in Xinjiang time.
+2. `timeZone`, when given, as its clocks stood at the birth.
+3. The time zone of `city`, when the city is in the built-in table. This holds even if coordinates are passed as well.
+4. For bare coordinates, the longitude rounded to the nearest 15°. This is a guess. It is an hour or more off in western China and misses daylight saving, so pass `timeZone` whenever you pass coordinates.
+5. With none of these, UTC+8 without daylight saving.
 
-Offsets that changed over the years are not tracked. Singapore and Malaysia ran on UTC+7:30 before 1982, so births there need `utcOffset: 7.5`. China kept summer time every year from 1986 to 1991, so a July 1988 birth there needs `utcOffset: 9`.
+Give the birth time as the clock showed it. Offsets that changed over the years and daylight saving come from the time zone data of the runtime: China kept summer time from 1986 to 1991, Taiwan last did in 1979, and Singapore ran on UTC+7:30 before 1982. `出生时钟` in the response says what was found:
+
+```jsonc
+"出生时钟": { "时区": "Asia/Shanghai", "UTC偏移": 9, "夏令时分钟": 60 } // July 1988
+```
+
+It is left out when the clock was guessed, assumed, or set with `utcOffset`. On a night the clocks changed it also carries `钟面异常`: `重复` for an hour that occurred twice, where the first is used, and `不存在` for one that was skipped.
+
+Known limits:
+
+- Mainland China before 1950 is taken as UTC+8. The time zone database records only Shanghai for those years, so only `city: "上海"` follows it.
+- Before about 1970 the database covers the city a zone is named after. Places that share its zone today may have kept other clocks.
 
 #### Which time decides which pillar
 
 - 年柱, 月柱 and 起运 follow the actual instant of birth. A solar term happens at one moment worldwide, so it is compared with the birth on the same clock. 立春 2000 fell at 20:40 in Beijing and 07:40 in New York.
-- 日柱 and 时柱 follow true solar time when a location is given, otherwise the clock reading.
+- 日柱 and 时柱 follow true solar time when a location is given, otherwise the clock reading less any daylight saving.
 - 起运日期 and the 大运 years are dates at the birthplace.
 
 Schools differ on when the day pillar moves on. The default is 23:00. With `dayBoundary: "00:00"`, a birth between 23:00 and midnight keeps the day pillar of its own date, while its hour pillar is still the 子时 that opens the next day. Births at any other time are unaffected, and assistants are told to leave it alone unless the user asks.
@@ -112,7 +125,7 @@ Calculators disagree because schools do. These are the five questions measured b
 | When does the day pillar move on?      | at 23:00, or at midnight with `dayBoundary: "00:00"`                             |
 | Whose stem does a 23:00-24:00 子时 use? | the next day's, under either setting                                             |
 | Is true solar time applied?            | yes when a location is given, including the equation of time                     |
-| Is daylight saving taken off?          | only when `utcOffset` includes it; it is not detected                            |
+| Is daylight saving taken off?          | yes, whenever `city` or `timeZone` says where the clock was                      |
 
 The audit records what eight calculators returned for 13 births that sit on these rules. `packages/core/test/conventionProbes.test.ts` runs all 13. Under matching settings the pillars equal those of `tyme4ts`, `lunar-javascript` and feng-shui-institute.org on every one.
 
@@ -184,7 +197,8 @@ For callers who know only the birth date (year/month/day) but not the hour. Retu
 | `month`         | int 1-12       | yes      |                                                                                    |
 | `day`           | int 1-31       | yes      |                                                                                    |
 | `gender`        | 0 \| 1         | yes      | 0 = female, 1 = male                                                               |
-| `utcOffset`     | number (hours) | no       | offset of the birthplace clock, which decides the date a 節 falls on; defaults to 8 |
+| `timeZone`      | IANA name      | no       | time zone of the birthplace, which decides the date a 節 falls on; defaults to UTC+8 |
+| `utcOffset`     | number (hours) | no       | overrides `timeZone`, for a clock that was not on official time                    |
 | `referenceDate` | `YYYY-MM-DD`   | no       | decides which decade-cycle is marked `当前`; defaults to today                      |
 | `liunianStart`  | int (year)     | no       | first Gregorian year for `八字.流年`; defaults to `referenceDate - 3`               |
 | `liunianEnd`    | int (year)     | no       | last Gregorian year for `八字.流年`; defaults to `referenceDate + 3`                |
@@ -223,7 +237,7 @@ Rather than hide the choice, `八字.节气歧义` reports both candidates:
 
 `此刻之后` is what the rest of the response uses. On ordinary days the field is `null`. If the caller can narrow the birth time to one side of `时刻`, prefer the matching branch and say so.
 
-The date a 節 falls on depends on the birthplace. 立春 1952 was at 04:52 on February 5 in Beijing, which was 15:52 on February 4 in New York. Pass `utcOffset` for births outside UTC+8, or the ambiguity is reported on the wrong day.
+The date a 節 falls on depends on the birthplace. 立春 1952 was at 04:52 on February 5 in Beijing, which was 15:52 on February 4 in New York. Pass `timeZone` for births outside UTC+8, or the ambiguity is reported on the wrong day.
 
 ### 日柱歧义
 

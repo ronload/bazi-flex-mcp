@@ -1,4 +1,5 @@
 import { SolarTime } from "tyme4ts";
+import { formatDate, pad2 } from "../lib/datetime.js";
 import type { ClockDateTime } from "../lib/solarTime.js";
 
 /** tyme4ts states every solar term as a reading of the UTC+8 clock. */
@@ -18,6 +19,12 @@ export interface TwoClockInstant {
 
 export function toTymeTime(dt: ClockDateTime): SolarTime {
 	return SolarTime.fromYmdHms(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second ?? 0);
+}
+
+export function toIso(time: SolarTime): string {
+	const day = time.getSolarDay();
+	const date = formatDate(day.getYear(), day.getMonth(), day.getDay());
+	return `${date}T${pad2(time.getHour())}:${pad2(time.getMinute())}:${pad2(time.getSecond())}`;
 }
 
 export function secondsAfter(instant: TwoClockInstant, seconds: number): TwoClockInstant {

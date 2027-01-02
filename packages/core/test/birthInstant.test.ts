@@ -1,20 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import { type GetBaziChartInput, getBaziChart } from "../src/getBaziChart.js";
-import { birthAt, JIE_NAMES, onClock, termOnUtc8 } from "./jie.js";
+import { birthAt, JIE_NAMES, onZoneClock, termOnUtc8 } from "./jie.js";
 
 const MINUTE = 60;
 
 /** 乌鲁木齐 shares the clock of 北京, which runs two hours ahead of its own sun. */
-const UTC_OFFSET_BY_CITY = {
-	洛杉矶: -8,
-	纽约: -5,
-	伦敦: 0,
-	巴黎: 1,
-	仰光: 6.5,
-	乌鲁木齐: 8,
-	北京: 8,
-	东京: 9,
-	悉尼: 10,
+const TIME_ZONE_BY_CITY = {
+	洛杉矶: "America/Los_Angeles",
+	纽约: "America/New_York",
+	伦敦: "Europe/London",
+	巴黎: "Europe/Paris",
+	仰光: "Asia/Yangon",
+	乌鲁木齐: "Asia/Shanghai",
+	北京: "Asia/Shanghai",
+	东京: "Asia/Tokyo",
+	悉尼: "Australia/Sydney",
 } as const;
 
 const SAMPLE_YEARS = [1912, 1950, 1988, 2000, 2024, 2060] as const;
@@ -56,13 +56,13 @@ describe("solar terms are compared as instants", () => {
 				const expectedAfter = termSideOf(birthAt(after));
 				expect(expectedBefore.月柱).not.toBe(expectedAfter.月柱);
 
-				for (const [city, utcOffset] of Object.entries(UTC_OFFSET_BY_CITY)) {
+				for (const [city, timeZone] of Object.entries(TIME_ZONE_BY_CITY)) {
 					const label = `${year} ${name} ${city}`;
-					expect([label, termSideOf({ ...birthAt(onClock(before, utcOffset)), city })]).toEqual([
+					expect([label, termSideOf({ ...birthAt(onZoneClock(before, timeZone)), city })]).toEqual([
 						label,
 						expectedBefore,
 					]);
-					expect([label, termSideOf({ ...birthAt(onClock(after, utcOffset)), city })]).toEqual([
+					expect([label, termSideOf({ ...birthAt(onZoneClock(after, timeZone)), city })]).toEqual([
 						label,
 						expectedAfter,
 					]);

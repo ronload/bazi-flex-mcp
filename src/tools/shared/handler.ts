@@ -1,11 +1,11 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { standardMeridianOf } from "./birthClock.js";
 import type { BirthDate } from "./pillars.js";
 import {
 	type ChartRequestParams,
 	type ResolvedChartRequest,
 	resolveChartRequest,
 } from "./request.js";
-import { standardMeridianOf } from "./utcOffset.js";
 
 interface ChartToolInput extends ChartRequestParams {
 	year: number;

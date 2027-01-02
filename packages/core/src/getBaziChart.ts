@@ -1,12 +1,8 @@
+import { type BirthClockReport, resolveBirthClock } from "./birthClock.js";
 import { type BaziChart, buildBaziChart } from "./calendar/chart.js";
 import type { Sect } from "./calendar/sect.js";
-import { formatMinutePrecision } from "./lib/datetime.js";
-import {
-	type ClockDateTime,
-	calcSolarTimeInfo,
-	resolveStandardMeridian,
-	type SolarTimeInfo,
-} from "./lib/solarTime.js";
+import { formatMinutePrecision, secondsBefore } from "./lib/datetime.js";
+import { type ClockDateTime, calcSolarTimeInfo, type SolarTimeInfo } from "./lib/solarTime.js";
 
 export interface GetBaziChartInput {
 	year: number;
@@ -24,11 +20,17 @@ export interface GetBaziChartInput {
 	/** Only takes effect when a city or longitude/latitude pair is given. */
 	useTrueSolarTime?: boolean;
 	/**
+	 * IANA time zone of the birthplace. Defaults to the named city's. Supplies the
+	 * offset in force at the birth and takes daylight saving off the hour pillar.
+	 */
+	timeZone?: string;
+	/**
 	 * The standard meridian (°E) of the clock the birth time was read from, i.e.
-	 * its UTC offset × 15. Defaults to the named city's, and for bare coordinates
-	 * to the nearest multiple of 15°, which is wrong wherever a clock does not
-	 * follow its longitude: western China, Singapore, Korea, western Europe.
-	 * Without any location the clock is taken to be UTC+8.
+	 * its UTC offset × 15. Only for a clock that was not on the official time of
+	 * the place, because it overrides both `timeZone` and the city. With neither
+	 * of those, bare coordinates fall back to the nearest multiple of 15°, which is
+	 * wrong wherever a clock does not follow its longitude, and no location at all
+	 * falls back to UTC+8.
 	 */
 	standardMeridian?: number;
 	sect?: Sect;
@@ -50,6 +52,7 @@ export interface GetBaziChartOutput {
 		经度?: number;
 		纬度?: number;
 	};
+	出生时钟?: BirthClockReport;
 	真太阳时?: TrueSolarTime;
 	八字: BaziChart;
 }
@@ -73,6 +76,7 @@ export function getBaziChart(input: GetBaziChartInput): GetBaziChartOutput {
 		longitude,
 		latitude,
 		useTrueSolarTime = true,
+		timeZone,
 		standardMeridian,
 		sect,
 	} = input;
@@ -80,17 +84,18 @@ export function getBaziChart(input: GetBaziChartInput): GetBaziChartOutput {
 	const clockDt: ClockDateTime = { year, month, day, hour, minute, second: 0 };
 	const hasLocation = (longitude !== undefined && latitude !== undefined) || !!city;
 
-	let solarDt = clockDt;
+	const place = { city, lat: latitude, lon: longitude };
+	const birthClock = resolveBirthClock(clockDt, { ...place, timeZone, standardMeridian });
+
+	let solarDt = secondsBefore(clockDt, birthClock?.daylightSavingSeconds ?? 0);
 	let info: SolarTimeInfo | undefined;
 	let lat = hasLocation ? latitude : undefined;
 	let lon = hasLocation ? longitude : undefined;
 
 	if (useTrueSolarTime && hasLocation) {
 		info = calcSolarTimeInfo(clockDt, {
-			city,
-			lat: latitude,
-			lon: longitude,
-			standardMeridian,
+			...place,
+			standardMeridian: birthClock?.standardMeridian,
 		});
 		solarDt = info.solarDt;
 		lat = info.lat;
@@ -105,6 +110,7 @@ export function getBaziChart(input: GetBaziChartInput): GetBaziChartOutput {
 			...(lon !== undefined ? { 经度: roundCoordinate(lon) } : {}),
 			...(lat !== undefined ? { 纬度: roundCoordinate(lat) } : {}),
 		},
+		...(birthClock?.report !== undefined ? { 出生时钟: birthClock.report } : {}),
 		...(info
 			? {
 					真太阳时: {
@@ -118,7 +124,7 @@ export function getBaziChart(input: GetBaziChartInput): GetBaziChartOutput {
 			: {}),
 		八字: buildBaziChart({
 			clockDt,
-			standardMeridian: resolveStandardMeridian({ city, lon, standardMeridian }),
+			standardMeridian: birthClock?.standardMeridian,
 			solarDt,
 			gender,
 			sect,

@@ -36,6 +36,12 @@ const DISCLAIMER = {
 	真太阳时: "未输出。校正需要出生时刻，只有日期时无从计算。",
 } as const;
 
+const DAYLIGHT_SAVING_DISCLAIMER = {
+	...DISCLAIMER,
+	日柱定法:
+		"日柱以标准时间 23:00 换日。出生当天正值夏令时，钟面比标准时间快，所以换日的钟面时刻较晚，见 八字.日柱歧义 的 时刻；若该时刻已是次日，当天就只有一个日柱。",
+} as const;
+
 export function enrichPartialResult(
 	result: GetThreePillarChartResult,
 	birth: BirthDate,
@@ -54,13 +60,14 @@ export function enrichPartialResult(
 		meta: {
 			referenceDateUsed: referenceDate,
 			scoringMethod: SCORING_METHOD,
-			disclaimer: DISCLAIMER,
+			disclaimer: result.出生时钟?.夏令时分钟 ? DAYLIGHT_SAVING_DISCLAIMER : DISCLAIMER,
 		},
 		输入: {
 			公历: result.输入.公历,
 			性别: result.输入.性别,
 			时辰: null,
 		},
+		...(result.出生时钟 !== undefined ? { 出生时钟: result.出生时钟 } : {}),
 		八字: {
 			...bazi,
 			公历: result.输入.公历,
