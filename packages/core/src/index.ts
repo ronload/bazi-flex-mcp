@@ -6,6 +6,11 @@ export {
 	type ThreePillarChart,
 	type ThreePillarChartInput,
 } from "./calendar/chart.js";
+export {
+	type DayPillarAmbiguity,
+	type DaySplitPillar,
+	dayPillarAmbiguityOf,
+} from "./calendar/dayRollover.js";
 export { buildDayun, type Dayun, type DayunEntry } from "./calendar/dayun.js";
 export type { HiddenStem, Pillar } from "./calendar/pillar.js";
 export { DEFAULT_SECT, type Sect } from "./calendar/sect.js";
@@ -15,6 +20,7 @@ export {
 	type TermSplitPillars,
 	termAmbiguityOf,
 } from "./calendar/term.js";
+export { type TwoClockInstant, twoClockInstantOf } from "./calendar/twoClockInstant.js";
 export { calcWuxingScore, type ElementScore, type WuxingScore } from "./calendar/wuxing.js";
 export {
 	type GetBaziChartInput,
@@ -39,6 +45,7 @@ export {
 	calcSolarTimeInfo,
 	equationOfTime,
 	hourToShichenIndex,
+	resolveStandardMeridian,
 	SHICHEN_NAMES,
 	type SolarTimeInfo,
 	trueSolarTime,

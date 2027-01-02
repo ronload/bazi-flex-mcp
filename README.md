@@ -77,9 +77,44 @@ Computes a full Bazi chart from a complete birth time.
 | `city`          | string         | no       | enables true-solar-time correction                                                 |
 | `longitude`     | number (°E)    | no       |                                                                                    |
 | `latitude`      | number (°N)    | no       |                                                                                    |
+| `utcOffset`     | number (hours) | no       | offset of the clock the birth time was read from; see below                        |
+| `dayBoundary`   | `23:00`/`00:00` | no      | when the day pillar moves on; defaults to `23:00`                                  |
 | `referenceDate` | `YYYY-MM-DD`   | no       | decides which decade-cycle is marked `当前`; defaults to today                      |
 | `liunianStart`  | int (year)     | no       | first Gregorian year for `八字.流年`; defaults to `referenceDate - 3`               |
 | `liunianEnd`    | int (year)     | no       | last Gregorian year for `八字.流年`; defaults to `referenceDate + 3`                |
+
+#### Which clock the birth time was read from
+
+The UTC offset of the birth clock decides two things: how far true solar time is from the clock reading, and which side of a solar term the birth falls on. It is resolved in this order:
+
+1. `utcOffset`, when given. Include daylight saving if it was in force at birth; it is not detected automatically.
+2. The present-day standard offset of `city`, when the city is in the built-in table. This holds even if coordinates are passed as well.
+3. For bare coordinates, the longitude rounded to the nearest 15°. This is a guess. It is an hour or more off in western China, so pass `utcOffset` whenever you pass coordinates.
+4. With none of these, UTC+8.
+
+Offsets that changed over the years are not tracked. Singapore and Malaysia ran on UTC+7:30 before 1982, so births there need `utcOffset: 7.5`. China kept summer time every year from 1986 to 1991, so a July 1988 birth there needs `utcOffset: 9`.
+
+#### Which time decides which pillar
+
+- 年柱, 月柱 and 起运 follow the actual instant of birth. A solar term happens at one moment worldwide, so it is compared with the birth on the same clock. 立春 2000 fell at 20:40 in Beijing and 07:40 in New York.
+- 日柱 and 时柱 follow true solar time when a location is given, otherwise the clock reading.
+- 起运日期 and the 大运 years are dates at the birthplace.
+
+Schools differ on when the day pillar moves on. The default is 23:00. With `dayBoundary: "00:00"`, a birth between 23:00 and midnight keeps the day pillar of its own date, while its hour pillar is still the 子时 that opens the next day. Births at any other time are unaffected, and assistants are told to leave it alone unless the user asks.
+
+#### Where this server stands on contested rules
+
+Calculators disagree because schools do. These are the five questions measured by the [BaZi Calculator Convention Audit](https://jadealmanac.com/bazi-calculator/conventions) from Jade Almanac (CC0), and the answers here:
+
+| Question                               | Here                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| When does the year pillar turn?        | at 立春, not Chinese New Year                                                    |
+| When does the day pillar move on?      | at 23:00, or at midnight with `dayBoundary: "00:00"`                             |
+| Whose stem does a 23:00-24:00 子时 use? | the next day's, under either setting                                             |
+| Is true solar time applied?            | yes when a location is given, including the equation of time                     |
+| Is daylight saving taken off?          | only when `utcOffset` includes it; it is not detected                            |
+
+The audit records what eight calculators returned for 13 births that sit on these rules. `packages/core/test/conventionProbes.test.ts` runs all 13. Under matching settings the pillars equal those of `tyme4ts`, `lunar-javascript` and feng-shui-institute.org on every one.
 
 ### Output shape (post-processing on top of the calculation core)
 
@@ -149,6 +184,7 @@ For callers who know only the birth date (year/month/day) but not the hour. Retu
 | `month`         | int 1-12       | yes      |                                                                                    |
 | `day`           | int 1-31       | yes      |                                                                                    |
 | `gender`        | 0 \| 1         | yes      | 0 = female, 1 = male                                                               |
+| `utcOffset`     | number (hours) | no       | offset of the birthplace clock, which decides the date a 節 falls on; defaults to 8 |
 | `referenceDate` | `YYYY-MM-DD`   | no       | decides which decade-cycle is marked `当前`; defaults to today                      |
 | `liunianStart`  | int (year)     | no       | first Gregorian year for `八字.流年`; defaults to `referenceDate - 3`               |
 | `liunianEnd`    | int (year)     | no       | last Gregorian year for `八字.流年`; defaults to `referenceDate + 3`                |
@@ -162,23 +198,23 @@ The chart is built natively from three pillars. No placeholder hour is invented,
 - `八字.三柱` replaces `八字.四柱` and holds exactly three 干支.
 - `时柱` is **absent** from `八字.柱位详细` (not nulled: the key does not exist).
 - `命宫`, `身宫`, `胎元`, `胎息` are `null` (these formulas require the birth hour).
-- `真太阳时` is **omitted** from the response; the correction only ever moves the hour pillar.
+- `真太阳时` is **omitted** from the response; there is no birth time to correct.
 - `输入.公历` and `八字.公历` are date-only `YYYY-MM-DD`; `输入.时辰` is `null`; `八字.农历` carries no 时辰 suffix.
 - `八字.十神统计`, `八字.五行分值`, `八字.刑冲合会`, `八字.柱间关系` and `八字.决策辅助.日主根气` all cover 年/月/日 only. `占比` in `八字.五行分值` is normalised over the 3-pillar total.
 - `八字.大运` is **kept**: the decade-cycle direction (顺/逆) depends only on year-pillar polarity + gender, both unaffected by hour. **However**, 起运 and 起运日期 are measured from the birth moment to the neighbouring solar term, and the reference moment here is the midpoint of the day's month-command window, so they may carry **±1 day to ±1-2 month error**, and the resulting 起始年份/结束年份 may shift by ±1 year. Treat decade boundaries as approximate windows. See `meta.disclaimer.大运起运精度`.
 - `八字.流年` is unchanged: derivation depends only on the day-master stem and the 干支年.
-- `八字.旬空` and per-pillar `所在旬空亡` / `落空亡` are unchanged in semantics; the day pillar depends on the hour only across the `23:00` 子时 switch, which no date-only input can reach.
+- `八字.旬空` and per-pillar `所在旬空亡` / `落空亡` are unchanged in semantics. They follow the 日柱 used here; see [日柱歧义](#日柱歧义) for births after 23:00.
 
 ### 节气歧义
 
-年柱 and 月柱 use day-granular attribution: the whole calendar day on which a 節 falls belongs to the new month, and 立春 day to the new 干支年. That is a convention, not a fact, and on the ~1.6% of dates that carry a 節 the true answer depends on an hour nobody supplied.
+年柱 and 月柱 use day-granular attribution: the whole calendar day on which a 節 falls belongs to the new month, and 立春 day to the new 干支年. That is a convention, not a fact, and on the 3.3% of dates that carry a 節 the true answer depends on an hour nobody supplied.
 
 Rather than hide the choice, `八字.节气歧义` reports both candidates:
 
 ```jsonc
 "节气歧义": {
   "节气": "立春",
-  "时刻": "2000-02-04T20:40:24",
+  "时刻": "2000-02-04T20:40:24", // on the birthplace clock
   "影响": ["年柱", "月柱"],
   "此刻之前": { "年柱": "己卯", "月柱": "丁丑" },
   "此刻之后": { "年柱": "庚辰", "月柱": "戊寅" }
@@ -186,6 +222,22 @@ Rather than hide the choice, `八字.节气歧义` reports both candidates:
 ```
 
 `此刻之后` is what the rest of the response uses. On ordinary days the field is `null`. If the caller can narrow the birth time to one side of `时刻`, prefer the matching branch and say so.
+
+The date a 節 falls on depends on the birthplace. 立春 1952 was at 04:52 on February 5 in Beijing, which was 15:52 on February 4 in New York. Pass `utcOffset` for births outside UTC+8, or the ambiguity is reported on the wrong day.
+
+### 日柱歧义
+
+The day pillar moves on at 23:00, so about one birth in 24 belongs to the next day's pillar. That changes 日主, and with it every ten-god in the chart. Unlike 節, this can happen on any date, so the field is always present:
+
+```jsonc
+"日柱歧义": {
+  "时刻": "1990-06-15T23:00:00", // on the birthplace clock
+  "此刻之前": { "日柱": "辛亥", "日主": "辛" },
+  "此刻之后": { "日柱": "壬子", "日主": "壬" }
+}
+```
+
+`此刻之前` is what the rest of the response uses, because it covers 23 of the 24 hours. For someone born late at night, call `getBaziChart` with an approximate time and the city instead of picking a side: true solar time can move the switch, and in western China it can come after midnight.
 
 ### `meta.disclaimer`
 
@@ -256,6 +308,7 @@ Wrangler will create the DNS record and provision the certificate automatically.
 
 - [`shunshi-bazi-core`](https://github.com/shunshi-ai/bazi-reader-mcp) — the 神煞, 刑冲合会, city and true-solar-time modules in `packages/core/src/lib` are vendored from it under MIT. See [`packages/core/README.md`](./packages/core/README.md) for provenance.
 - [`cantian-ai/bazi-mcp`](https://github.com/cantian-ai/bazi-mcp) — prior art in the Bazi MCP space
+- [Jade Almanac](https://jadealmanac.com/bazi-calculator/conventions): the BaZi Calculator Convention Audit v1.2.1 (CC0), whose 13 probes are part of the test suite
 
 ## License
 

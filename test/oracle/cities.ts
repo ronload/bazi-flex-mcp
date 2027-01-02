@@ -101,9 +101,9 @@ export const CANONICAL_CITIES: readonly string[] = [
 ];
 
 /**
- * Cities whose standard meridian is not `Math.round(longitude/15)*15`. The only
- * inputs that exercise the `standardMeridian` override path, where one wrong
- * entry shifts the 时辰 and therefore the whole hour pillar.
+ * A frozen sample of the cities that carry an explicit standard meridian, which
+ * the random layer draws more often because one wrong entry shifts the 时辰 and
+ * therefore the whole hour pillar. The city layer reaches every one of them.
  */
 export const MERIDIAN_OVERRIDE_CITIES: readonly string[] = ["首尔", "仁川", "光州", "大田", "巴黎"];
 

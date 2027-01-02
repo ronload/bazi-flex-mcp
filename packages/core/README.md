@@ -23,11 +23,11 @@ carried over unmodified.
 The copies started byte-identical to upstream. Their git blob SHAs at the
 vendoring commit were:
 
-| file | blob SHA |
-| --- | --- |
+| file                   | blob SHA                                   |
+| ---------------------- | ------------------------------------------ |
 | `src/lib/cityCache.ts` | `ada10a488edc5b3c655cd0dfc7a6995f303e52db` |
 | `src/lib/relations.ts` | `d69213fcedef766d2d5d74fb73322ba3fa3c60f8` |
-| `src/lib/shensha.ts` | `c618e3473a191c22005c35e04e0855eb045c5e37` |
+| `src/lib/shensha.ts`   | `c618e3473a191c22005c35e04e0855eb045c5e37` |
 | `src/lib/solarTime.ts` | `53c695fad7299695d14a1e22afdb378ff8afef9f` |
 
 The same MIT text ships in the published npm tarball, and its blob SHA there
@@ -38,10 +38,34 @@ rather than the compiled `dist` legitimate.
 ## Parity
 
 Parity with the published upstream package was established by a sweep harness
-before the dependency was dropped, and the committed oracle baseline in
-`test/oracle` is what carries that proof forward: it was captured while the
-package was still installed, so an unmoved `core` aggregate still means the
-in-repo calculation agrees with it.
+before the dependency was dropped, and the oracle baseline in `test/oracle` was
+first captured while the package was still installed. The in-repo calculation
+therefore agrees with upstream everywhere except the deliberate divergences
+below.
+
+## Deliberate divergences from upstream
+
+- **Standard meridians.** Upstream assumed every Chinese city rounds to 120°E.
+  18 cities in the table did not resolve to the clock they run on (western
+  China, 鸡西, Singapore, Malaysia, Yangon), which put 真太阳时 off by 30 to 120
+  minutes. They now carry an explicit meridian, and naming a city keeps that
+  meridian even when coordinates are passed too, where upstream ignored it.
+  `test/standardMeridian.test.ts` checks every city against its IANA offset.
+- **The date line.** Upstream subtracted the meridian from the longitude as is,
+  so a place whose clock belongs to the other side of the date line (Tonga,
+  Samoa, Kiribati) came out a whole day off. The difference is now taken the
+  short way round. `test/standardMeridian.test.ts` covers both directions.
+- **Solar terms as instants.** Upstream compared true solar time at the
+  birthplace with solar terms stated on the UTC+8 clock. 年柱, 月柱 and 起运 now
+  come from the birth instant converted to that clock, while 日柱 and 时柱 stay
+  on true solar time. Births with neither a location nor a meridian are
+  unaffected. `test/birthInstant.test.ts` checks that one instant gives one
+  answer in every city.
+- **Impossible dates.** Upstream rolled 2000-02-30 over to March 1 when a city
+  was given and threw otherwise. Both now throw.
+- **Unknown cities.** Upstream ignored the city when true solar time was off. It
+  now decides which clock the birth was read from, so a city missing from the
+  table throws there too, unless coordinates or a meridian are given.
 
 ## Entry points
 
@@ -51,7 +75,10 @@ stripped off afterwards.
 
 Without an hour, 年柱 and 月柱 have to pick a convention, because a 節 splits its
 own day. This package attributes the whole calendar day to the 節 that starts on
-it, and reports the other candidate in `节气歧义` rather than hiding it.
+it, and reports the other candidate in `节气歧义` rather than hiding it. The day
+is the birthplace's own when `standardMeridian` is given, and UTC+8's otherwise.
+日柱 has the same problem on every date, because it moves on at 23:00. The chart
+takes the pillar before that, and `日柱歧义` gives the one after.
 `test/threePillars.test.ts` pins both halves: on days with no 節 the native chart
 must still match the noon full chart field for field, down to 神煞 and 起运日期.
 

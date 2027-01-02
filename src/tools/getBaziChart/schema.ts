@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { utcOffsetInput } from "../shared/utcOffset.js";
+import { DAY_BOUNDARIES } from "./lib/dayBoundary.js";
 
 export const inputShape = {
 	year: z.number().int().describe("Gregorian year of birth"),
@@ -13,6 +15,15 @@ export const inputShape = {
 		.describe("Birth city (Chinese name preferred); enables true-solar-time correction"),
 	longitude: z.number().optional().describe("Birth longitude in degrees east"),
 	latitude: z.number().optional().describe("Birth latitude in degrees north"),
+	utcOffset: utcOffsetInput.describe(
+		"UTC offset in hours of the clock the birth time was read from, e.g. 8 for anywhere in China (6 if a Xinjiang birth was recorded in local Urumqi time), 5.5 for India. Include daylight saving if it was in force at birth (New York in July: -4; China in the summers of 1986 to 1991: 9). ALWAYS pass it together with longitude/latitude: without a known `city` the offset is guessed from longitude, which is wrong for western China and many other places. With a known `city` it defaults to that city's present-day standard offset, so pass it only when the clock differed at birth, e.g. 7.5 for Singapore and Malaysia before 1982. Used for true-solar-time correction and for placing the birth against the solar terms, so it matters for births outside UTC+8 even when no location is given: without `city`, coordinates or `utcOffset` the clock is assumed to be UTC+8.",
+	),
+	dayBoundary: z
+		.enum(DAY_BOUNDARIES)
+		.optional()
+		.describe(
+			"When the day pillar moves on to the next day: '23:00' (default) or '00:00'. A difference between schools that only affects births between 23:00 and midnight. Set it ONLY when the user brings it up themselves, e.g. asks for 早子时/晚子时 or for the day to change at midnight. Otherwise leave it out, and do not ask the user about it.",
+		),
 	referenceDate: z
 		.string()
 		.regex(/^\d{4}-\d{1,2}-\d{1,2}$/)

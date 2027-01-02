@@ -1,15 +1,27 @@
-import { Gender, type SixtyCycle, SolarDay, SolarTime } from "tyme4ts";
+import { EightChar, Gender, type SixtyCycle, SolarDay } from "tyme4ts";
 import { findGanRelations, findZhiRelations } from "../lib/relations.js";
 import { calcShenshaForPillars, type ShenshaResult } from "../lib/shensha.js";
 import type { ClockDateTime } from "../lib/solarTime.js";
+import { type DayPillarAmbiguity, dayPillarAmbiguityOf } from "./dayRollover.js";
 import { buildDayun, type DayunEntry } from "./dayun.js";
 import { buildPillar, dayMasterStarOf, mainStarOf, type Pillar, voidBranchesOf } from "./pillar.js";
 import { applySect, DEFAULT_SECT, type Sect } from "./sect.js";
-import { midpointOfPillarWindow, type TermAmbiguity, termAmbiguityOf } from "./term.js";
+import {
+	dayTermPillars,
+	midpointOfPillarWindow,
+	type TermAmbiguity,
+	termAmbiguityOf,
+	termPillarsAt,
+} from "./term.js";
+import { toTymeTime, twoClockInstantOf } from "./twoClockInstant.js";
 import { calcWuxingScore, type WuxingScore } from "./wuxing.js";
 
 export interface BaziChartInput {
-	/** The true-solar-corrected civil datetime, or the raw clock time when correction is off. */
+	/** The reading of the birth clock. Places 年柱, 月柱 and 起运 against the solar terms. */
+	clockDt: ClockDateTime;
+	/** The meridian (°E) that clock runs on. Left out, the clock is taken to be UTC+8. */
+	standardMeridian?: number;
+	/** `clockDt` corrected to true solar time, or unchanged. Decides 日柱 and 时柱. */
 	solarDt: ClockDateTime;
 	/** 0 = 女, 1 = 男 */
 	gender: 0 | 1;
@@ -23,6 +35,8 @@ export interface ThreePillarChartInput {
 	day: number;
 	/** 0 = 女, 1 = 男 */
 	gender: 0 | 1;
+	/** The meridian (°E) the birthplace clock runs on. Left out, it is taken to be UTC+8. */
+	standardMeridian?: number;
 }
 
 export interface BaziChart {
@@ -66,6 +80,7 @@ export interface ThreePillarChart {
 		地支: string[];
 	};
 	节气歧义: TermAmbiguity | null;
+	日柱歧义: DayPillarAmbiguity;
 	起运: string;
 	起运日期: string;
 	大运: DayunEntry[];
@@ -127,20 +142,23 @@ function ganZhiRelations(ordered: readonly SixtyCycle[]): { 天干: string[]; �
 }
 
 export function buildBaziChart(input: BaziChartInput): BaziChart {
-	const { solarDt, gender, sect = DEFAULT_SECT } = input;
+	const { clockDt, standardMeridian, solarDt, gender, sect = DEFAULT_SECT } = input;
 
 	applySect(sect);
 
-	const solarTime = SolarTime.fromYmdHms(
-		solarDt.year,
-		solarDt.month,
-		solarDt.day,
-		solarDt.hour,
-		solarDt.minute,
-		solarDt.second ?? 0,
-	);
+	const birth = twoClockInstantOf(clockDt, standardMeridian);
+	const termPillars = termPillarsAt(birth);
+
+	const solarTime = toTymeTime(solarDt);
 	const lunarHour = solarTime.getLunarHour();
-	const eightChar = lunarHour.getEightChar();
+	const solarChar = lunarHour.getEightChar();
+
+	const eightChar = new EightChar(
+		termPillars.年柱,
+		termPillars.月柱,
+		solarChar.getDay(),
+		solarChar.getHour(),
+	);
 
 	const cycles = {
 		年柱: eightChar.getYear(),
@@ -152,7 +170,7 @@ export function buildBaziChart(input: BaziChartInput): BaziChart {
 
 	const shensha = calcShensha(cycles, gender);
 	const ordered = PILLAR_KEYS.map((key) => cycles[key]);
-	const dayun = buildDayun(solarTime, gender === 1 ? Gender.MAN : Gender.WOMAN, dayMaster);
+	const dayun = buildDayun(birth, gender === 1 ? Gender.MAN : Gender.WOMAN, dayMaster);
 
 	return {
 		四柱: ordered.map((cycle) => cycle.toString()).join(" "),
@@ -187,24 +205,24 @@ const THREE_PILLAR_KEYS = ["年柱", "月柱", "日柱"] as const;
  * silently picking a side.
  */
 export function buildThreePillarChart(input: ThreePillarChartInput): ThreePillarChart {
-	const { year, month, day, gender } = input;
+	const { year, month, day, gender, standardMeridian } = input;
 
 	applySect(DEFAULT_SECT);
 
 	const solarDay = SolarDay.fromYmd(year, month, day);
-	const threePillars = solarDay.getSixtyCycleDay().getThreePillars();
+	const termPillars = dayTermPillars(solarDay, standardMeridian);
 
 	const cycles = {
-		年柱: threePillars.getYear(),
-		月柱: threePillars.getMonth(),
-		日柱: threePillars.getDay(),
+		年柱: termPillars.年柱,
+		月柱: termPillars.月柱,
+		日柱: solarDay.getSixtyCycleDay().getSixtyCycle(),
 	};
 	const dayMaster = cycles.日柱.getHeavenStem();
 
 	const shensha = calcShensha(cycles, gender);
 	const ordered = THREE_PILLAR_KEYS.map((key) => cycles[key]);
 	const dayun = buildDayun(
-		midpointOfPillarWindow(solarDay),
+		midpointOfPillarWindow(solarDay, standardMeridian),
 		gender === 1 ? Gender.MAN : Gender.WOMAN,
 		dayMaster,
 	);
@@ -220,7 +238,8 @@ export function buildThreePillarChart(input: ThreePillarChartInput): ThreePillar
 		},
 		五行分值: calcWuxingScore(ordered, dayMaster),
 		刑冲合会: ganZhiRelations(ordered),
-		节气歧义: termAmbiguityOf(solarDay),
+		节气歧义: termAmbiguityOf(solarDay, standardMeridian),
+		日柱歧义: dayPillarAmbiguityOf(solarDay),
 		起运: dayun.起运,
 		起运日期: dayun.起运日期,
 		大运: dayun.大运,

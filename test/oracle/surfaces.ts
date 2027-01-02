@@ -27,7 +27,10 @@ export function withFrozenClock<T>(fn: () => T): T {
 	}
 }
 
-/** The subset of `CoreInput` the MCP schema exposes. zod strips the rest. */
+/**
+ * The arguments a tool case carries. `standardMeridian` and `sect` stay with the
+ * core surface: the tools take them as `utcOffset` and `dayBoundary`.
+ */
 function toolVisibleInput(core: CoreInput) {
 	return {
 		year: core.year,
