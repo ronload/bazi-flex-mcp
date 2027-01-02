@@ -58,7 +58,7 @@
     "@bazi-flex/core": "workspace:*",
     "@hono/mcp": "^0.4.2",
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "hono": "^4.13.23",
+    "hono": "^5.0.7",
     "tyme4ts": "1.5.7",
     "zod": "^4.0.0"
   },
