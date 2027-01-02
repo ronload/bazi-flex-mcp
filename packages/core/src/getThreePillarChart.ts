@@ -12,6 +12,11 @@ export interface GetThreePillarChartInput {
 	day: number;
 	/** 0 = 女, 1 = 男 */
 	gender: 0 | 1;
+	/**
+	 * Meridian (°E) of the birthplace clock, i.e. its UTC offset × 15. A 節 can fall
+	 * on a different date there than in China. Left out, the clock is taken to be UTC+8.
+	 */
+	standardMeridian?: number;
 }
 
 export interface GetThreePillarChartOutput {
@@ -23,12 +28,12 @@ export interface GetThreePillarChartOutput {
 }
 
 export function getThreePillarChart(input: GetThreePillarChartInput): GetThreePillarChartOutput {
-	const { year, month, day, gender } = input;
+	const { year, month, day, gender, standardMeridian } = input;
 	return {
 		输入: {
 			公历: formatDate(year, month, day),
 			性别: gender === 1 ? "男" : "女",
 		},
-		八字: buildThreePillarChart({ year, month, day, gender }),
+		八字: buildThreePillarChart({ year, month, day, gender, standardMeridian }),
 	};
 }

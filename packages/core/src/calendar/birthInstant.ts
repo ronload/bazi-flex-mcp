@@ -20,6 +20,13 @@ export function solarTimeOf(dt: ClockDateTime): SolarTime {
 	return SolarTime.fromYmdHms(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second ?? 0);
 }
 
+export function secondsAfter(instant: BirthInstant, seconds: number): BirthInstant {
+	return {
+		onBirthClock: instant.onBirthClock.next(seconds),
+		onTermClock: instant.onTermClock.next(seconds),
+	};
+}
+
 /** A birth clock nobody specified is taken to be the term clock itself. */
 export function birthInstantOf(
 	clockDt: ClockDateTime,

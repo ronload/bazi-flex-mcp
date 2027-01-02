@@ -1,10 +1,14 @@
 import { z } from "zod";
+import { utcOffsetInput } from "../shared/utcOffset.js";
 
 export const inputShape = {
 	year: z.number().int().describe("Gregorian year of birth"),
 	month: z.number().int().min(1).max(12).describe("Gregorian month (1-12)"),
 	day: z.number().int().min(1).max(31).describe("Gregorian day of month"),
 	gender: z.union([z.literal(0), z.literal(1)]).describe("0 = female, 1 = male"),
+	utcOffset: utcOffsetInput.describe(
+		"UTC offset in hours of the clock at the birthplace on the birth date, including daylight saving if it was in force, e.g. -5 for New York in winter, -4 in summer. Pass it whenever the birthplace is known to be outside UTC+8: a solar term often falls on a different calendar date there than in China, so without it a birth near a 節 can get the wrong 年柱/月柱 with no `节气歧义` to warn about it. Defaults to UTC+8.",
+	),
 	referenceDate: z
 		.string()
 		.regex(/^\d{4}-\d{1,2}-\d{1,2}$/)

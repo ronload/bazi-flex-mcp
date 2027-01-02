@@ -6,7 +6,12 @@ import { birthInstantOf, solarTimeOf } from "./birthInstant.js";
 import { buildDayun, type DayunEntry } from "./dayun.js";
 import { buildPillar, dayMasterStarOf, mainStarOf, type Pillar, voidBranchesOf } from "./pillar.js";
 import { applySect, DEFAULT_SECT, type Sect } from "./sect.js";
-import { midpointOfPillarWindow, type TermAmbiguity, termAmbiguityOf } from "./term.js";
+import {
+	dayTermPillars,
+	midpointOfPillarWindow,
+	type TermAmbiguity,
+	termAmbiguityOf,
+} from "./term.js";
 import { calcWuxingScore, type WuxingScore } from "./wuxing.js";
 
 export interface BaziChartInput {
@@ -28,6 +33,8 @@ export interface ThreePillarChartInput {
 	day: number;
 	/** 0 = 女, 1 = 男 */
 	gender: 0 | 1;
+	/** The meridian (°E) the birthplace clock runs on. Left out, it is taken to be UTC+8. */
+	standardMeridian?: number;
 }
 
 export interface BaziChart {
@@ -195,25 +202,24 @@ const THREE_PILLAR_KEYS = ["年柱", "月柱", "日柱"] as const;
  * silently picking a side.
  */
 export function buildThreePillarChart(input: ThreePillarChartInput): ThreePillarChart {
-	const { year, month, day, gender } = input;
+	const { year, month, day, gender, standardMeridian } = input;
 
 	applySect(DEFAULT_SECT);
 
 	const solarDay = SolarDay.fromYmd(year, month, day);
-	const threePillars = solarDay.getSixtyCycleDay().getThreePillars();
+	const termPillars = dayTermPillars(solarDay, standardMeridian);
 
 	const cycles = {
-		年柱: threePillars.getYear(),
-		月柱: threePillars.getMonth(),
-		日柱: threePillars.getDay(),
+		年柱: termPillars.年柱,
+		月柱: termPillars.月柱,
+		日柱: solarDay.getSixtyCycleDay().getSixtyCycle(),
 	};
 	const dayMaster = cycles.日柱.getHeavenStem();
 
 	const shensha = calcShensha(cycles, gender);
 	const ordered = THREE_PILLAR_KEYS.map((key) => cycles[key]);
-	const midpoint = midpointOfPillarWindow(solarDay);
 	const dayun = buildDayun(
-		{ onBirthClock: midpoint, onTermClock: midpoint },
+		midpointOfPillarWindow(solarDay, standardMeridian),
 		gender === 1 ? Gender.MAN : Gender.WOMAN,
 		dayMaster,
 	);
@@ -229,7 +235,7 @@ export function buildThreePillarChart(input: ThreePillarChartInput): ThreePillar
 		},
 		五行分值: calcWuxingScore(ordered, dayMaster),
 		刑冲合会: ganZhiRelations(ordered),
-		节气歧义: termAmbiguityOf(solarDay),
+		节气歧义: termAmbiguityOf(solarDay, standardMeridian),
 		起运: dayun.起运,
 		起运日期: dayun.起运日期,
 		大运: dayun.大运,

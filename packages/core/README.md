@@ -68,7 +68,8 @@ stripped off afterwards.
 
 Without an hour, 年柱 and 月柱 have to pick a convention, because a 節 splits its
 own day. This package attributes the whole calendar day to the 節 that starts on
-it, and reports the other candidate in `节气歧义` rather than hiding it.
+it, and reports the other candidate in `节气歧义` rather than hiding it. The day
+is the birthplace's own when `standardMeridian` is given, and UTC+8's otherwise.
 `test/threePillars.test.ts` pins both halves: on days with no 節 the native chart
 must still match the noon full chart field for field, down to 神煞 and 起运日期.
 

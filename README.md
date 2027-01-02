@@ -167,6 +167,7 @@ For callers who know only the birth date (year/month/day) but not the hour. Retu
 | `month`         | int 1-12       | yes      |                                                                                    |
 | `day`           | int 1-31       | yes      |                                                                                    |
 | `gender`        | 0 \| 1         | yes      | 0 = female, 1 = male                                                               |
+| `utcOffset`     | number (hours) | no       | offset of the birthplace clock, which decides the date a 節 falls on; defaults to 8 |
 | `referenceDate` | `YYYY-MM-DD`   | no       | decides which decade-cycle is marked `当前`; defaults to today                      |
 | `liunianStart`  | int (year)     | no       | first Gregorian year for `八字.流年`; defaults to `referenceDate - 3`               |
 | `liunianEnd`    | int (year)     | no       | last Gregorian year for `八字.流年`; defaults to `referenceDate + 3`                |
@@ -196,7 +197,7 @@ Rather than hide the choice, `八字.节气歧义` reports both candidates:
 ```jsonc
 "节气歧义": {
   "节气": "立春",
-  "时刻": "2000-02-04T20:40:24", // UTC+8
+  "时刻": "2000-02-04T20:40:24", // on the birthplace clock
   "影响": ["年柱", "月柱"],
   "此刻之前": { "年柱": "己卯", "月柱": "丁丑" },
   "此刻之后": { "年柱": "庚辰", "月柱": "戊寅" }
@@ -204,6 +205,8 @@ Rather than hide the choice, `八字.节气歧义` reports both candidates:
 ```
 
 `此刻之后` is what the rest of the response uses. On ordinary days the field is `null`. If the caller can narrow the birth time to one side of `时刻`, prefer the matching branch and say so.
+
+The date a 節 falls on depends on the birthplace. 立春 1952 was at 04:52 on February 5 in Beijing, which was 15:52 on February 4 in New York. Pass `utcOffset` for births outside UTC+8, or the ambiguity is reported on the wrong day.
 
 ### `meta.disclaimer`
 

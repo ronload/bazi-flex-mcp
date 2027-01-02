@@ -10,9 +10,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { SolarDay } from "tyme4ts";
-import { buildBaziChart } from "../src/calendar/chart.js";
+import { SolarDay, SolarTerm, type SolarTime } from "tyme4ts";
+import { buildBaziChart, type ThreePillarChart } from "../src/calendar/chart.js";
 import { termAmbiguityOf } from "../src/calendar/term.js";
+import { getBaziChart } from "../src/getBaziChart.js";
 import { getThreePillarChart } from "../src/getThreePillarChart.js";
 
 const SWEEP_TIMEOUT_MS = 60_000;
@@ -177,3 +178,118 @@ describe("节气歧义", () => {
 		SWEEP_TIMEOUT_MS,
 	);
 });
+
+describe("on the birthplace clock", () => {
+	const NEW_YORK = -75;
+
+	test("立春 1952 is on February 4 in 纽约 and February 5 in 北京", () => {
+		const onThe4th = { year: 1952, month: 2, day: 4, gender: 1 } as const;
+		const onThe5th = { ...onThe4th, day: 5 };
+
+		expect(getThreePillarChart(onThe4th).八字.节气歧义).toBeNull();
+		expect(getThreePillarChart(onThe5th).八字.节气歧义?.时刻).toStartWith("1952-02-05T04:5");
+
+		const there = { standardMeridian: NEW_YORK };
+		expect(getThreePillarChart({ ...onThe4th, ...there }).八字.节气歧义).toMatchObject({
+			节气: "立春",
+			时刻: expect.stringMatching(/^1952-02-04T15:5/),
+			此刻之前: { 年柱: "辛卯", 月柱: "辛丑" },
+			此刻之后: { 年柱: "壬辰", 月柱: "壬寅" },
+		});
+		expect(getThreePillarChart({ ...onThe5th, ...there }).八字.节气歧义).toBeNull();
+	});
+
+	test("without a meridian the chart is the UTC+8 one", () => {
+		for (const day of [3, 4, 5]) {
+			const date = { year: 2000, month: 2, day, gender: 0 } as const;
+			expect(getThreePillarChart({ ...date, standardMeridian: 120 })).toEqual(
+				getThreePillarChart(date),
+			);
+		}
+	});
+
+	test(
+		"every 節 is ambiguous on its local date only, and agrees with the full chart around it",
+		() => {
+			for (const utcOffset of [-12, -8, -5, 0, 5.5, 7, 8, 9, 14]) {
+				const standardMeridian = utcOffset * 15;
+				for (const year of [1912, 1952, 1988, 2000, 2024, 2060]) {
+					for (const name of JIE_NAMES) {
+						const local = SolarTerm.fromName(year, name)
+							.getJulianDay()
+							.getSolarTime()
+							.next((utcOffset - 8) * 3600);
+						const label = `${name} ${year} UTC${utcOffset}`;
+
+						for (const offsetDays of [-1, 1]) {
+							const neighbour = dateOf(local.getSolarDay().next(offsetDays));
+							const partial = getThreePillarChart({ ...neighbour, gender: 1, standardMeridian });
+							const noon = getBaziChart({
+								...neighbour,
+								hour: 12,
+								gender: 1,
+								standardMeridian,
+							});
+							expect([label, partial.八字.节气歧义]).toEqual([label, null]);
+							expect([label, termSideOf(partial.八字)]).toEqual([label, termSideOf(noon.八字)]);
+						}
+
+						const date = dateOf(local.getSolarDay());
+						const chart = getThreePillarChart({ ...date, gender: 1, standardMeridian }).八字;
+						expect([label, chart.节气歧义?.节气, chart.节气歧义?.时刻.slice(11)]).toEqual([
+							label,
+							name,
+							local.getName(),
+						]);
+						expect([label, chart.节气歧义?.此刻之前]).toEqual([
+							label,
+							fullPillarsAt(local.next(-60), standardMeridian),
+						]);
+						expect([label, chart.节气歧义?.此刻之后]).toEqual([
+							label,
+							fullPillarsAt(local.next(60), standardMeridian),
+						]);
+						const { 年柱, 月柱 } = chart.柱位详细;
+						expect([label, { 年柱: 年柱.干支, 月柱: 月柱.干支 }]).toEqual([
+							label,
+							fullPillarsAt(local.next(60), standardMeridian),
+						]);
+					}
+				}
+			}
+		},
+		SWEEP_TIMEOUT_MS,
+	);
+});
+
+const JIE_NAMES = "小寒 立春 惊蛰 清明 立夏 芒种 小暑 立秋 白露 寒露 立冬 大雪".split(" ");
+
+function dateOf(day: SolarDay) {
+	return { year: day.getYear(), month: day.getMonth(), day: day.getDay() };
+}
+
+function fullPillarsAt(local: SolarTime, standardMeridian: number) {
+	const { 柱位详细 } = getBaziChart({
+		...dateOf(local.getSolarDay()),
+		hour: local.getHour(),
+		minute: local.getMinute(),
+		gender: 1,
+		standardMeridian,
+	}).八字;
+	return { 年柱: 柱位详细.年柱.干支, 月柱: 柱位详细.月柱.干支 };
+}
+
+function termSideOf(
+	chart: Pick<ThreePillarChart, "起运" | "起运日期" | "大运"> & {
+		柱位详细: Pick<ThreePillarChart["柱位详细"], "年柱" | "月柱">;
+	},
+) {
+	const { 起运, 起运日期, 大运 } = chart;
+	return {
+		年柱: chart.柱位详细.年柱.干支,
+		月柱: chart.柱位详细.月柱.干支,
+		起运,
+		起运日期,
+		大运,
+	};
+}
