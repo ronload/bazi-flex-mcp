@@ -2,8 +2,8 @@ import { buildThreePillarChart, type ThreePillarChart } from "./calendar/chart.j
 import { formatDate } from "./lib/datetime.js";
 
 /**
- * No location and no `useTrueSolarTime`: the correction shifts the clock by
- * minutes, which can only ever move the hour pillar, and there is none here.
+ * No location and no `useTrueSolarTime`: there is no birth time to correct. The
+ * one pillar that correction could still move is 日柱, and `日柱歧义` reports it.
  */
 export interface GetThreePillarChartInput {
 	year: number;

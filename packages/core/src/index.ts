@@ -6,6 +6,11 @@ export {
 	type ThreePillarChart,
 	type ThreePillarChartInput,
 } from "./calendar/chart.js";
+export {
+	type DayPillarAmbiguity,
+	type DaySplitPillar,
+	dayPillarAmbiguityOf,
+} from "./calendar/dayRollover.js";
 export { buildDayun, type Dayun, type DayunEntry } from "./calendar/dayun.js";
 export type { HiddenStem, Pillar } from "./calendar/pillar.js";
 export { DEFAULT_SECT, type Sect } from "./calendar/sect.js";

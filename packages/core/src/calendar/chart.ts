@@ -3,6 +3,7 @@ import { findGanRelations, findZhiRelations } from "../lib/relations.js";
 import { calcShenshaForPillars, type ShenshaResult } from "../lib/shensha.js";
 import type { ClockDateTime } from "../lib/solarTime.js";
 import { birthInstantOf, solarTimeOf } from "./birthInstant.js";
+import { type DayPillarAmbiguity, dayPillarAmbiguityOf } from "./dayRollover.js";
 import { buildDayun, type DayunEntry } from "./dayun.js";
 import { buildPillar, dayMasterStarOf, mainStarOf, type Pillar, voidBranchesOf } from "./pillar.js";
 import { applySect, DEFAULT_SECT, type Sect } from "./sect.js";
@@ -78,6 +79,7 @@ export interface ThreePillarChart {
 		地支: string[];
 	};
 	节气歧义: TermAmbiguity | null;
+	日柱歧义: DayPillarAmbiguity;
 	起运: string;
 	起运日期: string;
 	大运: DayunEntry[];
@@ -236,6 +238,7 @@ export function buildThreePillarChart(input: ThreePillarChartInput): ThreePillar
 		五行分值: calcWuxingScore(ordered, dayMaster),
 		刑冲合会: ganZhiRelations(ordered),
 		节气歧义: termAmbiguityOf(solarDay, standardMeridian),
+		日柱歧义: dayPillarAmbiguityOf(solarDay),
 		起运: dayun.起运,
 		起运日期: dayun.起运日期,
 		大运: dayun.大运,

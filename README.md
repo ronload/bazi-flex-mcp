@@ -181,12 +181,12 @@ The chart is built natively from three pillars. No placeholder hour is invented,
 - `八字.三柱` replaces `八字.四柱` and holds exactly three 干支.
 - `时柱` is **absent** from `八字.柱位详细` (not nulled: the key does not exist).
 - `命宫`, `身宫`, `胎元`, `胎息` are `null` (these formulas require the birth hour).
-- `真太阳时` is **omitted** from the response; the correction only ever moves the hour pillar.
+- `真太阳时` is **omitted** from the response; there is no birth time to correct.
 - `输入.公历` and `八字.公历` are date-only `YYYY-MM-DD`; `输入.时辰` is `null`; `八字.农历` carries no 时辰 suffix.
 - `八字.十神统计`, `八字.五行分值`, `八字.刑冲合会`, `八字.柱间关系` and `八字.决策辅助.日主根气` all cover 年/月/日 only. `占比` in `八字.五行分值` is normalised over the 3-pillar total.
 - `八字.大运` is **kept**: the decade-cycle direction (顺/逆) depends only on year-pillar polarity + gender, both unaffected by hour. **However**, 起运 and 起运日期 are measured from the birth moment to the neighbouring solar term, and the reference moment here is the midpoint of the day's month-command window, so they may carry **±1 day to ±1-2 month error**, and the resulting 起始年份/结束年份 may shift by ±1 year. Treat decade boundaries as approximate windows. See `meta.disclaimer.大运起运精度`.
 - `八字.流年` is unchanged: derivation depends only on the day-master stem and the 干支年.
-- `八字.旬空` and per-pillar `所在旬空亡` / `落空亡` are unchanged in semantics; the day pillar depends on the hour only across the `23:00` 子时 switch, which no date-only input can reach.
+- `八字.旬空` and per-pillar `所在旬空亡` / `落空亡` are unchanged in semantics. They follow the 日柱 used here; see [日柱歧义](#日柱歧义) for births after 23:00.
 
 ### 节气歧义
 
@@ -207,6 +207,20 @@ Rather than hide the choice, `八字.节气歧义` reports both candidates:
 `此刻之后` is what the rest of the response uses. On ordinary days the field is `null`. If the caller can narrow the birth time to one side of `时刻`, prefer the matching branch and say so.
 
 The date a 節 falls on depends on the birthplace. 立春 1952 was at 04:52 on February 5 in Beijing, which was 15:52 on February 4 in New York. Pass `utcOffset` for births outside UTC+8, or the ambiguity is reported on the wrong day.
+
+### 日柱歧义
+
+The day pillar moves on at 23:00, so about one birth in 24 belongs to the next day's pillar. That changes 日主, and with it every ten-god in the chart. Unlike 節, this can happen on any date, so the field is always present:
+
+```jsonc
+"日柱歧义": {
+  "时刻": "1990-06-15T23:00:00", // on the birthplace clock
+  "此刻之前": { "日柱": "辛亥", "日主": "辛" },
+  "此刻之后": { "日柱": "壬子", "日主": "壬" }
+}
+```
+
+`此刻之前` is what the rest of the response uses, because it covers 23 of the 24 hours. For someone born late at night, call `getBaziChart` with an approximate time and the city instead of picking a side: true solar time can move the switch, and in western China it can come after midnight.
 
 ### `meta.disclaimer`
 

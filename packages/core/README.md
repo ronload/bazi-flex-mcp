@@ -70,6 +70,8 @@ Without an hour, 年柱 and 月柱 have to pick a convention, because a 節 spli
 own day. This package attributes the whole calendar day to the 節 that starts on
 it, and reports the other candidate in `节气歧义` rather than hiding it. The day
 is the birthplace's own when `standardMeridian` is given, and UTC+8's otherwise.
+日柱 has the same problem on every date, because it moves on at 23:00. The chart
+takes the pillar before that, and `日柱歧义` gives the one after.
 `test/threePillars.test.ts` pins both halves: on days with no 節 the native chart
 must still match the noon full chart field for field, down to 神煞 and 起运日期.
 

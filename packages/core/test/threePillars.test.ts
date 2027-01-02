@@ -179,6 +179,28 @@ describe("节气歧义", () => {
 	);
 });
 
+describe("日柱歧义", () => {
+	function dayPillarAt(date: ReturnType<typeof dateOf>, hour: number, minute: number) {
+		const { 柱位详细, 日主 } = getBaziChart({ ...date, hour, minute, gender: 1 }).八字;
+		return { 日柱: 柱位详细.日柱.干支, 日主 };
+	}
+
+	test("both sides are what the full chart gives around 23:00, on each of the 60 day pillars", () => {
+		const seen = new Set<string>();
+		let day = SolarDay.fromYmd(1999, 12, 1);
+		for (let i = 0; i < 60; i++) {
+			const date = dateOf(day);
+			const { 日柱歧义, 柱位详细, 日主 } = getThreePillarChart({ ...date, gender: 1 }).八字;
+			expect(日柱歧义.此刻之前).toEqual({ 日柱: 柱位详细.日柱.干支, 日主 });
+			expect(日柱歧义.此刻之前).toEqual(dayPillarAt(date, 22, 59));
+			expect(日柱歧义.此刻之后).toEqual(dayPillarAt(date, 23, 0));
+			seen.add(日柱歧义.此刻之前.日柱);
+			day = day.next(1);
+		}
+		expect(seen.size).toBe(60);
+	});
+});
+
 describe("on the birthplace clock", () => {
 	const NEW_YORK = -75;
 

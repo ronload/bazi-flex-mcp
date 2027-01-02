@@ -1,34 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { z } from "zod";
-import { createServer } from "../../mcp/server.js";
-
-const toolResult = z.object({
-	isError: z.boolean().optional(),
-	content: z.array(z.object({ type: z.literal("text"), text: z.string() })).min(1),
-});
+import { callTool, payloadOf } from "./testClient.js";
 
 const chartPayload = z.object({
 	真太阳时: z.object({ 修正分钟: z.number() }).optional(),
 	八字: z.object({ 四柱: z.string() }),
 });
 
-async function callTool(name: string, args: Record<string, unknown>) {
-	const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-	const server = createServer();
-	const client = new Client({ name: "test", version: "0.0.0" });
-	await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
-	try {
-		return toolResult.parse(await client.callTool({ name, arguments: args }));
-	} finally {
-		await client.close();
-	}
-}
-
 async function chartOf(args: Record<string, unknown>) {
-	const result = await callTool("getBaziChart", args);
-	return chartPayload.parse(JSON.parse(result.content[0]?.text ?? ""));
+	return chartPayload.parse(await payloadOf("getBaziChart", args));
 }
 
 /** Probe D1 of the CC0 Jade Almanac convention audit v1.2.1. */
@@ -72,8 +52,7 @@ describe("getBaziChartPartial utcOffset", () => {
 	});
 
 	async function partialChartOf(args: Record<string, unknown>) {
-		const result = await callTool("getBaziChartPartial", args);
-		return partialPayload.parse(JSON.parse(result.content[0]?.text ?? "")).八字;
+		return partialPayload.parse(await payloadOf("getBaziChartPartial", args)).八字;
 	}
 
 	test("reports 立春 on the date it fell on at the birthplace", async () => {
