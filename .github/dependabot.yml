@@ -7,6 +7,10 @@ updates:
     open-pull-requests-limit: 10
     groups:
       minor-and-patch:
+        # Every tyme4ts release needs its diff reviewed and the oracle pin moved
+        # by hand, so in this group it would hold up all the other updates.
+        exclude-patterns:
+          - "tyme4ts"
         update-types:
           - "minor"
           - "patch"
