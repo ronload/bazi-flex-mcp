@@ -2,6 +2,7 @@ import { todayIsoDate } from "../../time/iso.js";
 import { sexagenaryYearOfDate } from "../../time/sexagenaryYear.js";
 
 const DEFAULT_LIUNIAN_RADIUS = 3;
+export const MAX_LIUNIAN_YEARS = 120;
 
 export interface ResolvedChartRequest {
 	referenceDate: string;
@@ -18,6 +19,14 @@ export interface ChartRequestParams {
 	liunianEnd?: number | undefined;
 }
 
+function assertLiunianRangeWithinLimit({ start, end }: { start: number; end: number }): void {
+	const years = end - start + 1;
+	if (years <= MAX_LIUNIAN_YEARS) return;
+	throw new Error(
+		`The 流年 range ${start} to ${end} covers ${years} years, and one call returns at most ${MAX_LIUNIAN_YEARS}. Pass both liunianStart and liunianEnd to narrow it.`,
+	);
+}
+
 /** Single read point for the clock, so tests and the oracle harness can inject it. */
 export function resolveChartRequest(
 	params: ChartRequestParams,
@@ -25,13 +34,15 @@ export function resolveChartRequest(
 ): ResolvedChartRequest {
 	const referenceDate = params.referenceDate ?? now();
 	const currentSexagenaryYear = sexagenaryYearOfDate(referenceDate);
+	const liunianRange = {
+		start: params.liunianStart ?? currentSexagenaryYear - DEFAULT_LIUNIAN_RADIUS,
+		end: params.liunianEnd ?? currentSexagenaryYear + DEFAULT_LIUNIAN_RADIUS,
+	};
+	assertLiunianRangeWithinLimit(liunianRange);
 	return {
 		referenceDate,
 		referenceYear: Number(referenceDate.slice(0, 4)),
 		currentSexagenaryYear,
-		liunianRange: {
-			start: params.liunianStart ?? currentSexagenaryYear - DEFAULT_LIUNIAN_RADIUS,
-			end: params.liunianEnd ?? currentSexagenaryYear + DEFAULT_LIUNIAN_RADIUS,
-		},
+		liunianRange,
 	};
 }
