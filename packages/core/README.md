@@ -23,11 +23,11 @@ carried over unmodified.
 The copies started byte-identical to upstream. Their git blob SHAs at the
 vendoring commit were:
 
-| file | blob SHA |
-| --- | --- |
+| file                   | blob SHA                                   |
+| ---------------------- | ------------------------------------------ |
 | `src/lib/cityCache.ts` | `ada10a488edc5b3c655cd0dfc7a6995f303e52db` |
 | `src/lib/relations.ts` | `d69213fcedef766d2d5d74fb73322ba3fa3c60f8` |
-| `src/lib/shensha.ts` | `c618e3473a191c22005c35e04e0855eb045c5e37` |
+| `src/lib/shensha.ts`   | `c618e3473a191c22005c35e04e0855eb045c5e37` |
 | `src/lib/solarTime.ts` | `53c695fad7299695d14a1e22afdb378ff8afef9f` |
 
 The same MIT text ships in the published npm tarball, and its blob SHA there
