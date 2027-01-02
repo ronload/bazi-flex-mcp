@@ -57,28 +57,26 @@ function degreesEastOf(meridian: number, longitude: number): number {
   return degrees - 360 * Math.round(degrees / 360);
 }
 
-/**
- * The meridian of the clock a city runs on. Kept separate from the coordinates,
- * because a caller may name the city and still pass a more precise position.
- */
-function cityStandardMeridian(city: string | undefined): number | undefined {
-  const location = city === undefined ? undefined : findLocation(city);
-  if (location === undefined) return undefined;
+function meridianOfLocation(location: ReturnType<typeof getLocation>): number {
   return location[2] ?? nearestHourMeridian(location[1]);
 }
 
 /**
  * The meridian of the clock a birth time was read from: the caller's, else the
- * named city's, else a guess from the longitude. Undefined when none is known.
+ * named city's, else a guess from the longitude. Undefined when no location is
+ * given at all. A city nothing is known about throws, because treating it as no
+ * location would put the birth on the UTC+8 clock without a word.
  */
 export function resolveStandardMeridian(opts: {
   city?: string;
   lon?: number;
   standardMeridian?: number;
 }): number | undefined {
-  const known = opts.standardMeridian ?? cityStandardMeridian(opts.city);
-  if (known !== undefined) return known;
-  return opts.lon === undefined ? undefined : nearestHourMeridian(opts.lon);
+  if (opts.standardMeridian !== undefined) return opts.standardMeridian;
+  const known = opts.city ? findLocation(opts.city) : undefined;
+  if (known !== undefined) return meridianOfLocation(known);
+  if (opts.lon !== undefined) return nearestHourMeridian(opts.lon);
+  return opts.city ? meridianOfLocation(getLocation(opts.city)) : undefined;
 }
 
 /**
@@ -144,7 +142,6 @@ export function calcSolarTimeInfo(
 ): SolarTimeInfo {
   let lat = opts.lat;
   let lon = opts.lon;
-  const sm = resolveStandardMeridian(opts);
   if (lat === undefined || lon === undefined) {
     if (!opts.city) {
       throw new Error('calcSolarTimeInfo requires either city or {lat, lon}');
@@ -153,6 +150,7 @@ export function calcSolarTimeInfo(
     lat = loc[0];
     lon = loc[1];
   }
+  const sm = resolveStandardMeridian({ ...opts, lon });
   const clockDt: ClockDateTime = { ...dt, second: dt.second ?? 0 };
   const solarDt = trueSolarTime(clockDt, lon, sm);
 

@@ -89,6 +89,27 @@ describe("standard meridian", () => {
 		const before1982 = calcSolarTimeInfo(NOON, { city: "新加坡", standardMeridian: 112.5 });
 		expect(before1982.correctionMinutes - today.correctionMinutes).toBeCloseTo(30, 1);
 	});
+
+	test("a fallback city brings its own clock, whatever longitude came with it", () => {
+		const fallback = { ...NOON, gender: 1, city: "默认城市" } as const;
+		expect(getBaziChart({ ...fallback, longitude: -74 })).toEqual(getBaziChart(fallback));
+	});
+
+	test("an unknown city is rejected with true solar time off as well as on", () => {
+		const unknown = { ...NOON, gender: 1, city: "New York" } as const;
+		for (const useTrueSolarTime of [true, false]) {
+			expect(() => getBaziChart({ ...unknown, useTrueSolarTime })).toThrow("not in built-in cache");
+		}
+	});
+
+	test("an unknown city is fine once something else says which clock it runs on", () => {
+		const unknown = { ...NOON, gender: 1, city: "New York", useTrueSolarTime: false } as const;
+		const onNewYorkClock = getBaziChart({ ...unknown, city: "纽约" }).八字;
+		expect(getBaziChart({ ...unknown, standardMeridian: -75 }).八字).toEqual(onNewYorkClock);
+		expect(getBaziChart({ ...unknown, longitude: -74, latitude: 40.7 }).八字).toEqual(
+			onNewYorkClock,
+		);
+	});
 });
 
 describe("across the date line", () => {

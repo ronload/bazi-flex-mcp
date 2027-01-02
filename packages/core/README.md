@@ -63,6 +63,9 @@ below.
   answer in every city.
 - **Impossible dates.** Upstream rolled 2000-02-30 over to March 1 when a city
   was given and threw otherwise. Both now throw.
+- **Unknown cities.** Upstream ignored the city when true solar time was off. It
+  now decides which clock the birth was read from, so a city missing from the
+  table throws there too, unless coordinates or a meridian are given.
 
 ## Entry points
 
