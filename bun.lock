@@ -6,7 +6,7 @@
       "name": "bazi-flex-mcp",
       "dependencies": {
         "@bazi-flex/core": "workspace:*",
-        "@hono/mcp": "^0.4.2",
+        "@hono/mcp": "^0.4.5",
         "@modelcontextprotocol/sdk": "^1.32.3",
         "hono": "^4.13.23",
         "tyme4ts": "1.5.7",
@@ -122,7 +122,7 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.27.3", "", { "os": "win32", "cpu": "x64" }, "sha512-4uJGhsxuptu3OcpVAzli+/gWusVGwZZHTlS63hh++ehExkVT8SgiEf7/uC/PclrPPkLhZqGgCTjd0VWLo6xMqA=="],
 
-    "@hono/mcp": ["@hono/mcp@0.4.2", "", { "dependencies": { "pkce-challenge": "^5.0.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.32.2", "hono": "*", "hono-rate-limiter": "^0.5.4", "zod": "^3.25.0 || ^4.0.0" } }, "sha512-1MMV44C1bjSEbK+LbVE334IDrTVTNeGw+KuLWcAQdS3okRYtlUDQikOvYvIA/RVhLuP5wLFtVDeSa7QB2sa5xw=="],
+    "@hono/mcp": ["@hono/mcp@0.4.5", "", { "dependencies": { "pkce-challenge": "^5.0.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.32.2", "hono": "*", "hono-rate-limiter": "^0.5.4", "zod": "^3.25.0 || ^4.0.0" } }, "sha512-7+sd/rpByQyIxoxQZBZTUL8PcaFkdxWNgX9BIT5unSALXidQiAH7Urpwg/U6RfUpjc0ThkJ7N9FmgJTKDzIqRg=="],
 
     "@hono/node-server": ["@hono/node-server@1.19.14", "", { "peerDependencies": { "hono": "^4" } }, "sha512-GwtvgtXxnWsucXvbQXkRgqksiH2Qed37H9xHZocE5sA3N8O8O8/8FA3uclQXxXVzc9XBZuEOMK7+r02FmSpHtw=="],
 
